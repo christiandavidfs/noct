@@ -17,6 +17,10 @@ kernel_params_x86_64=""
 
 airootfs_image_type="squashfs"
 airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '22' '-b' '1M')
+# En equipos con poca RAM libre, limitar hilos evita que mksquashfs muera.
+if [[ -n "${NOGA_SQUASHFS_PROCESSORS:-}" ]]; then
+  airootfs_image_tool_options+=('-processors' "$NOGA_SQUASHFS_PROCESSORS")
+fi
 bootstrap_tarball_compression=('zstd' '-c' '-T0' '--auto-threads=logical' '--long' '-19')
 
 file_permissions=(
