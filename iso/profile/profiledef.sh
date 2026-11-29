@@ -34,6 +34,7 @@ file_permissions=(
   ["/usr/local/bin/noga-welcome"]="0:0:755"
   ["/usr/local/bin/noga-repos"]="0:0:755"
   ["/usr/local/bin/rakia-lid"]="0:0:755"
+  ["/usr/local/bin/rakia-switcher"]="0:0:755"
   ["/root"]="0:0:750"
   ["/root/customize_airootfs.sh"]="0:0:755"
 )
