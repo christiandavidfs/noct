@@ -568,13 +568,29 @@ arranca el menú de syslinux.
 La edición NVIDIA añade `nvidia_drm.modeset=1 nvidia_drm.fbdev=1` a la línea de comandos
 del kernel.
 
+### Capacidades del instalador
+
+- **Borrar el disco**, **instalar junto a otro sistema**, **reemplazar una partición** y
+  **particionado manual**. La instalación paralela encoge una partición ext4/btrfs/xfs
+  existente cuando tiene espacio libre suficiente (unos 12,5 GiB para Noga).
+- Cifrado **LUKS2** con GRUB y los hooks systemd/sd-encrypt del initramfs. GRUB pide la
+  contraseña una vez; el initramfs usa un keyfile y no la vuelve a pedir.
+- **Swapfile** opcional, **hostname** y zona horaria editables.
+- Grupos de paquetes opcionales (navegador, oficina, gaming, desarrollo) desde los
+  repositorios de CachyOS/Arch; necesitan red durante la instalación.
+- Avisos de preflight por poco espacio/RAM, batería, red y Secure Boot (la ISO no está
+  firmada).
+
 ### Limitaciones conocidas de la pre-release actual
 
-- El instalador actualmente solo ofrece **borrar el disco**; instalar junto a otro sistema
-  (alongside/resize) y LUKS siguen pendientes.
-- La ISO no está firmada; Secure Boot debe estar desactivado.
-- El instalador se ha probado en máquinas virtuales BIOS/UEFI; haz copia de seguridad antes
-  de instalarlo en hardware real.
+- La hibernación con swapfile cifrado no está configurada; el swapfile es solo para swap.
+- GRUB usa su distribución de teclado por defecto para la contraseña de LUKS; las
+  contraseñas alfanuméricas funcionan, pero aún no se aplica el teclado español ahí.
+- La ISO no está firmada; Secure Boot debe estar desactivado. El instalador avisa si está
+  activo.
+- El instalador se ha probado en máquinas virtuales BIOS/UEFI, incluidos LUKS e
+  instalación paralela con resize. Haz copia de seguridad antes de instalarlo en hardware
+  real.
 
 ---
 

@@ -20,23 +20,26 @@ impacto, no por dificultad.
 
 - [x] **Greeter real**: Noctalia Greeter con contraseña en el sistema instalado;
       `noga-greetd --autologin` queda como opción explícita (live sí).
-- [ ] **LUKS2 probado de punta a punta**: instalación, arranque, teclado español en
-      cryptsetup, TRIM y hibernación.
+- [x] **LUKS2 probado de punta a punta**: instalación y arranque con GRUB + keyfile en
+      initramfs en QEMU. Quedan teclado español en el prompt de GRUB, TRIM y hibernación.
 - [ ] **Secure Boot**: `sbctl`, claves propias, firma de GRUB/kernel en el instalador y
-      documentación del enrolado.
+      documentación del enrolado. Bloqueado: hace falta una clave de firma y hardware.
 - [ ] **ISOs firmadas**: minisign/GPG sobre ISO y `SHA256SUMS`, publicadas en la release.
-- [ ] **Cortafuegos por defecto** (`ufw` o `firewalld`) con reglas mínimas documentadas.
+      Bloqueado: hace falta la clave de firma.
+- [x] **Cortafuegos por defecto** (`ufw`): denegar entrada, permitir salida.
 - [ ] Revisar permisos del usuario live y sudoers antes de cada release.
 
 ## Fase 2 — Instalador de verdad
 
-- [ ] Instalar **junto a Windows/otro Linux** (alongside + resize) además de borrar disco.
-- [ ] **Swap explícito**: zram (actual) o swapfile, explicado en la UI.
-- [ ] **Sistemas de archivos con consecuencias**: ext4 por defecto; btrfs con snapshots.
-- [ ] **Hostname y zona horaria** seleccionables (Madrid solo como propuesta).
-- [ ] **Grupos de paquetes**: navegador/oficina/gaming/dev mediante metapaquetes `noga-*`.
-- [ ] **Preflight**: espacio, batería, red, firmware, Secure Boot; avisar antes de formatear.
-- [ ] Resumen del instalador sin rutas engañosas (`/dev/sda`).
+- [x] Instalar **junto a Windows/otro Linux** (alongside + resize) además de borrar disco,
+      reemplazar una partición o particionado manual. Probado con resize real en QEMU.
+- [x] **Swap explícito**: swapfile opcional en la página de particionado.
+- [x] **Sistemas de archivos con consecuencias**: ext4 por defecto; btrfs/xfs disponibles
+      y snapshots cuando la raíz es btrfs.
+- [x] **Hostname y zona horaria** seleccionables (Madrid solo como propuesta).
+- [x] **Grupos de paquetes**: navegador/oficina/gaming/dev desde los repos (requieren red).
+- [x] **Preflight**: espacio, batería, red, Secure Boot; avisos antes de formatear.
+- [x] Resumen del instalador con el dispositivo real (`/dev/vda`, `/dev/nvme0n1`, …).
 
 ## Fase 3 — Actualizaciones reversibles
 
@@ -65,7 +68,7 @@ impacto, no por dificultad.
 - [x] **Alt+Tab global**: HUD 3D con todas las ventanas de todos los monitores y
       workspaces, orden por uso reciente y salto directo (Quickshell).
 - [ ] Fuentes, iconos, cursores, sonidos y OSD coherentes.
-- [ ] Fondos propios y pantalla de bienvenida.
+- [x] Fondos propios (orbital, chrome, particles, Kepler) y pantalla de bienvenida.
 
 ## Fase 6 — Ingeniería y distribución
 

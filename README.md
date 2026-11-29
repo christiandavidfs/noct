@@ -238,7 +238,7 @@ Current status:
 - live ISO boots on BIOS (syslinux) and UEFI (systemd-boot), with autologin into Umbriel + Noctalia;
 - slim and NVIDIA editions are generated from the same profile;
 - the NVIDIA edition boots on physical NVIDIA hardware (dual monitors, NVML/nvidia-utils);
-- the graphical installer (Calamares) installs the system offline and writes GRUB for BIOS and UEFI;
+- the graphical installer (Calamares) installs the system offline with erase, alongside/resize, replace and manual partitioning, LUKS2 encryption, an optional swap file and optional package groups, and writes GRUB for BIOS and UEFI;
 - the Alt+Tab window switcher (Quickshell) lists every window of every monitor and workspace;
 - a compatibility layer validates and repairs the desktop configuration after Umbriel/Noctalia updates;
 - CachyOS tools included: `cachy-update`, `cachyos-packageinstaller` and `cachyos-kernel-manager`;

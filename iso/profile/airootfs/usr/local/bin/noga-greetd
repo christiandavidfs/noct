@@ -41,7 +41,8 @@ else
 vt = 1
 
 [default_session]
-command = "noctalia-greeter-session"
+# Rakia = Umbriel + Noctalia. Niri queda como sesión de respaldo en el menú.
+command = "noctalia-greeter-session -- --session Rakia"
 user = "greeter"
 EOF
 fi

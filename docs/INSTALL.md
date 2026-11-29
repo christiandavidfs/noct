@@ -560,13 +560,27 @@ boots the syslinux menu.
 The NVIDIA edition adds `nvidia_drm.modeset=1 nvidia_drm.fbdev=1` to the kernel command
 line.
 
+### Installer capabilities
+
+- **Erase disk**, **install alongside another OS**, **replace a partition** and **manual**
+  partitioning. Alongside resizes an existing ext4/btrfs/xfs partition when it has enough
+  free space to shrink (roughly 12.5 GiB for Noga).
+- **LUKS2** encryption with GRUB and the systemd/sd-encrypt initramfs hooks. GRUB asks for
+  the passphrase once; the initramfs uses a keyfile so it is not asked a second time.
+- Optional **swap file**, editable **hostname** and timezone.
+- Optional package groups (browser, office, gaming, development) installed from the
+  CachyOS/Arch repositories; they need network at install time.
+- Preflight warnings for low storage/RAM, battery, network and Secure Boot (the ISO is
+  unsigned).
+
 ### Known limitations of the current pre-release
 
-- The installer currently only offers **erase disk**; alongside/resize and LUKS are still
-  pending.
-- The ISO is unsigned; Secure Boot must be disabled.
-- The installer has been tested on BIOS/UEFI virtual machines; back up before installing on
-  real hardware.
+- Hibernation with an encrypted swap file is not configured; the swap file is for swap.
+- GRUB uses its default keyboard layout for the LUKS passphrase prompt; alphanumeric
+  passphrases work, but a Spanish-specific layout is not applied there yet.
+- The ISO is unsigned; Secure Boot must be disabled. The installer warns if it is enabled.
+- The installer has been tested on BIOS/UEFI virtual machines, including LUKS and
+  alongside/resize. Back up before installing on real hardware.
 
 ---
 
