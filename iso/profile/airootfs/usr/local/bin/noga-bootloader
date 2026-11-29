@@ -9,6 +9,14 @@ root_uuid="$(awk '$2 == "/" {print $1}' /etc/fstab | sed 's/^UUID=//')"
 root_dev="$(blkid -U "$root_uuid")"
 [ -n "$root_dev" ] || { echo "noga: cannot resolve root device" >&2; exit 1; }
 
+# Si la raíz está sobre LUKS, el disco es el padre de /dev/mapper/...
+case "$root_dev" in
+  /dev/mapper/*)
+    parent="$(lsblk -no pkname "$root_dev" 2>/dev/null | head -n1 || true)"
+    [ -n "$parent" ] && root_dev="/dev/$parent"
+    ;;
+esac
+
 case "$root_dev" in
   /dev/nvme*|/dev/mmcblk*|/dev/loop*) disk="${root_dev%p[0-9]*}" ;;
   *) disk="${root_dev%[0-9]*}" ;;
