@@ -17,7 +17,7 @@ BUILD_DIR="$REPO_DIR/build"
 
 VARIANT="slim"
 MODE="build"
-CLEAN=0
+CLEAN=1
 
 usage() {
   cat <<'EOF'
@@ -26,7 +26,9 @@ Uso: build.sh [opciones]
   --slim        Edición sin NVIDIA en el live (por defecto)
   --nvidia      Edición con nvidia-open/nvidia-utils en el live
   --check       Valida el perfil y los paquetes sin construir
-  --clean       Borra el directorio de trabajo antes de construir
+  --clean       Borra el directorio de trabajo antes de construir (por defecto)
+  --incremental Reutiliza el directorio de trabajo (solo para desarrollo;
+                mkarchiso puede saltarse pasos y no generar una ISO nueva)
   -h, --help    Muestra esta ayuda
 
 Salida:
@@ -41,6 +43,7 @@ while (($#)); do
     --nvidia) VARIANT=nvidia ;;
     --check) MODE=check ;;
     --clean) CLEAN=1 ;;
+    --incremental) CLEAN=0 ;;
     -h|--help) usage; exit 0 ;;
     *)
       printf 'Opción desconocida: %s\n\n' "$1" >&2
@@ -79,7 +82,7 @@ check_packages() {
     if ! pacman -Si "$pkg" >/dev/null 2>&1; then
       missing+=("$pkg")
     fi
-  done < <(cat "$PROFILE/packages.x86_64" "$ISO_DIR/packages/nvidia-live.txt")
+  done < <(cat "$PROFILE/packages.x86_64"; [[ "$VARIANT" == nvidia ]] && cat "$ISO_DIR/packages/nvidia-live.txt")
 
   if ((${#missing[@]})); then
     printf 'Paquetes no encontrados en los repos configurados:\n' >&2
@@ -163,13 +166,25 @@ fi
 mkdir -p -- "$WORK" "$OUT"
 
 printf 'Construyendo ISO %s (esto descarga paquetes y tarda)...\n' "$VARIANT"
+marker="$BUILD_DIR/.iso-build-start-$VARIANT"
+rm -f -- "$marker"
+touch -- "$marker"
 mkarchiso -v -w "$WORK" -o "$OUT" "$STAGE" 2>&1 | tee "$BUILD_DIR/iso-$VARIANT.log"
 
-iso_file="$(find "$OUT" -maxdepth 1 -type f -name 'noga*.iso' -printf '%T@ %p\n' \
+# Solo aceptamos una ISO de esta variante creada por ESTE build. Si mkarchiso
+# reutiliza un work dir antiguo puede terminar sin generar nada (run_once).
+if [[ "$VARIANT" == nvidia ]]; then
+  iso_glob='noga-nvidia-*.iso'
+else
+  iso_glob='noga-[0-9]*.iso'
+fi
+iso_file="$(find "$OUT" -maxdepth 1 -type f -name "$iso_glob" -newer "$marker" -printf '%T@ %p\n' \
   | sort -nr | head -n1 | cut -d' ' -f2-)"
+rm -f -- "$marker"
 
 if [[ -z "$iso_file" || ! -f "$iso_file" ]]; then
-  printf 'No se encontró la ISO generada en %s\n' "$OUT" >&2
+  printf 'mkarchiso no generó una ISO nueva de la variante %s en %s\n' "$VARIANT" "$OUT" >&2
+  printf 'No reutilices el work dir: vuelve a lanzar sin --incremental (build limpio por defecto).\n' >&2
   exit 1
 fi
 
