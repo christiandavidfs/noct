@@ -328,8 +328,9 @@ moves windows: it changes the active monitor/workspace and focuses the chosen wi
 - To disable it, remove `"rakia-switcher daemon"` from `autostart` and the `Alt+Tab` /
   `Alt+Shift+Tab` binds, then run `umbriel msg config-reload`. If you only remove the
   autostart entry, the wrapper starts the daemon on first use (about one second).
-- Requirements: Quickshell (installed by Noctalia) and `grim`. If either is missing, the
-  wrapper falls back to Umbriel's `window-focus-last`.
+- Requirements: Quickshell (the ISO includes the `quickshell` package, which provides
+  `qs`) and `grim`. If either is missing, the wrapper falls back to Umbriel's
+  `window-focus-last`.
 - Memory: about 90 MB while idle; the full-screen capture is released after closing.
 
 ### Umbriel cheatsheet

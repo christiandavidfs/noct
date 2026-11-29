@@ -46,6 +46,9 @@ Marca elegida: **pequeño dodecaedro estrellado** `{5/2,5}`.
   - `rakia-chrome.jpg` — cintas de cromo/luz mint sobre negro.
   - `rakia-particles.jpg` — la estrella disolviéndose en partículas.
   - `rakia-kepler.jpg` — minimalista, solo la marca y `{5/2, 5}`.
+- Noctalia lista esa carpeta en el selector (`directory` en
+  `etc/skel/.config/noctalia/config.toml`); el fondo por defecto es
+  `rakia-default.jpg`.
 - Noctalia arranca en **modo oscuro** (`mode = "dark"`, `shell_mode = "dark"`).
 - El fondo negro liso anterior queda retirado.
 

@@ -330,8 +330,8 @@ ventanas: cambia el monitor/workspace activo y enfoca la ventana elegida.
 - Para desactivarlo, quita `"rakia-switcher daemon"` de `autostart` y los binds
   `Alt+Tab` / `Alt+Shift+Tab`, y ejecuta `umbriel msg config-reload`. Si solo quitas el
   autostart, el wrapper arranca el daemon en el primer uso (aproximadamente un segundo).
-- Requisitos: Quickshell (lo instala Noctalia) y `grim`. Si falta alguno, el wrapper cae
-  a `window-focus-last` de Umbriel.
+- Requisitos: Quickshell (la ISO incluye el paquete `quickshell`, que proporciona `qs`)
+  y `grim`. Si falta alguno, el wrapper cae a `window-focus-last` de Umbriel.
 - Memoria: unos 90 MB en reposo; la captura a pantalla completa se libera al cerrar.
 
 ### Cheatsheet de Umbriel
