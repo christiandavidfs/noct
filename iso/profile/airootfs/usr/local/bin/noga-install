@@ -9,6 +9,17 @@ QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-wayland}"
 XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-niri}"
 export XDG_RUNTIME_DIR WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS QT_QPA_PLATFORM XDG_CURRENT_DESKTOP
 
+# Secure Boot suele impedir arrancar la ISO sin firmar; si aun así se llega
+# aquí (shim, firmware permisivo), avisar antes de instalar.
+sbvar="$(ls /sys/firmware/efi/efivars/SecureBoot-* 2>/dev/null | head -n1 || true)"
+if [ -n "$sbvar" ]; then
+  sb="$(od -An -t u1 "$sbvar" 2>/dev/null | awk '{print $NF; exit}')"
+  if [ "$sb" = "1" ]; then
+    zenity --warning --title="Noga Linux" --width=560 \
+      --text="Secure Boot está activado. La ISO de Noga no está firmada: desactívalo en la UEFI para instalar y arrancar el sistema." || true
+  fi
+fi
+
 # El dock ocupa el borde inferior y tapa los botones de Calamares.
 # Se oculta durante la instalación y se restaura al salir. `noct msg` tolera
 # comandos renombrados de Noctalia; si no está, se usa noctalia directamente.

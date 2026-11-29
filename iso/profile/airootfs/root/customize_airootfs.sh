@@ -85,6 +85,13 @@ install_noct_widget /etc/skel
 install_noct_widget /home/noga
 chown -hR 1000:1000 /home/noga
 
+# Firewall: denegar entrada, permitir salida. Se activa en live e instalado.
+if command -v ufw >/dev/null 2>&1; then
+  ufw default deny incoming >/dev/null 2>&1 || true
+  ufw default allow outgoing >/dev/null 2>&1 || true
+  systemctl enable ufw.service >/dev/null 2>&1 || true
+fi
+
 # La ISO se mantiene por debajo del límite de 2 GiB de GitHub Releases:
 # se quitan páginas de manual, documentación y traducciones que no sean es/en.
 # Los paquetes siguen instalados; `pacman -S` puede restaurarlas.

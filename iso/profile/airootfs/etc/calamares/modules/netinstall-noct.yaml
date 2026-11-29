@@ -1,0 +1,34 @@
+# Noga Linux — grupos opcionales del instalador.
+# Se instalan desde los repos de CachyOS/Arch y necesitan red.
+- name: "Navegador extra"
+  description: "Firefox y Chromium, además de Brave que ya viene instalado."
+  selected: false
+  packages:
+    - firefox
+    - chromium
+
+- name: "Oficina"
+  description: "LibreOffice completo."
+  selected: false
+  packages:
+    - libreoffice-fresh
+
+- name: "Gaming"
+  description: "Steam, Lutris, MangoHud y GameMode."
+  selected: false
+  packages:
+    - steam
+    - lutris
+    - gamemode
+    - mangohud
+
+- name: "Desarrollo"
+  description: "Compiladores, CMake, Node.js, Python y Rust."
+  selected: false
+  packages:
+    - base-devel
+    - clang
+    - cmake
+    - nodejs
+    - python
+    - rust
