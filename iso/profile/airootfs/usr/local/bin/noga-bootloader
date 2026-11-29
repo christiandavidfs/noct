@@ -3,30 +3,62 @@
 # Se ejecuta dentro del sistema objetivo desde Calamares.
 set -eu
 
-root_uuid="$(awk '$2 == "/" {print $1}' /etc/fstab | sed 's/^UUID=//')"
-[ -n "$root_uuid" ] || { echo "noga: no root UUID in /etc/fstab" >&2; exit 1; }
+root_spec="$(awk '$2 == "/" {print $1}' /etc/fstab)"
+[ -n "$root_spec" ] || { echo "noga: no root entry in /etc/fstab" >&2; exit 1; }
 
-root_dev="$(blkid -U "$root_uuid")"
+# Calamares usa UUID para ext4 normal y /dev/mapper/... cuando la raíz va
+# sobre LUKS. Aceptar ambos; blkid -U solo vale para el primero.
+case "$root_spec" in
+  UUID=*) root_dev="$(blkid -U "${root_spec#UUID=}")" ;;
+  /dev/*) root_dev="$root_spec" ;;
+  *) echo "noga: unsupported root entry: $root_spec" >&2; exit 1 ;;
+esac
 [ -n "$root_dev" ] || { echo "noga: cannot resolve root device" >&2; exit 1; }
 
-# Si la raíz está sobre LUKS, el disco es el padre de /dev/mapper/...
+# Si la raíz está sobre LUKS, resolver el dispositivo real desde crypttab.
+# lsblk puede no ver el padre dentro del chroot; crypttab sí está en el target.
 case "$root_dev" in
   /dev/mapper/*)
-    parent="$(lsblk -no pkname "$root_dev" 2>/dev/null | head -n1 || true)"
-    [ -n "$parent" ] && root_dev="/dev/$parent"
+    mapper="$(basename "$root_dev")"
+    luks_spec="$(awk -v m="$mapper" '$1 == m {print $2; exit}' /etc/crypttab 2>/dev/null || true)"
+    case "$luks_spec" in
+      UUID=*) root_dev="$(blkid -U "${luks_spec#UUID=}" || true)" ;;
+      /dev/*) root_dev="$luks_spec" ;;
+    esac
+    if [ -z "$root_dev" ] || [ "${root_dev#/dev/mapper/}" != "$root_dev" ]; then
+      parent="$(lsblk -no pkname "$root_dev" 2>/dev/null | head -n1 || true)"
+      [ -n "$parent" ] && root_dev="/dev/$parent"
+    fi
     ;;
 esac
 
 case "$root_dev" in
-  /dev/nvme*|/dev/mmcblk*|/dev/loop*) disk="${root_dev%p[0-9]*}" ;;
-  *) disk="${root_dev%[0-9]*}" ;;
+  /dev/mapper/*) echo "noga: no se pudo resolver el disco de $root_dev" >&2; exit 1 ;;
+esac
+
+# vda1 -> vda; nvme0n1p2/mmcblk0p1/nbd0p2 -> quitar "pN".
+case "$root_dev" in
+  *p[0-9]*) disk="${root_dev%p[0-9]*}" ;;
+  *[0-9]) disk="${root_dev%[0-9]*}" ;;
+  *) disk="$root_dev" ;;
 esac
 
 if [ -d /sys/firmware/efi/efivars ]; then
   mkdir -p /boot/efi
-  grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Noga
+  # Algunos firmwares/VM no permiten escribir NVRAM desde el chroot. En ese
+  # caso se reintenta sin NVRAM y se deja el fallback BOOTX64.EFI.
+  if ! grub-install --target=x86_64-efi --efi-directory=/boot/efi \
+       --bootloader-id=Noga --force; then
+    echo "noga: sin entrada NVRAM; instalando fallback EFI" >&2
+    grub-install --target=x86_64-efi --efi-directory=/boot/efi \
+      --bootloader-id=Noga --force --no-nvram
+  fi
+  if [ -f /boot/efi/EFI/Noga/grubx64.efi ]; then
+    mkdir -p /boot/efi/EFI/BOOT
+    cp /boot/efi/EFI/Noga/grubx64.efi /boot/efi/EFI/BOOT/BOOTX64.EFI
+  fi
 else
-  grub-install --target=i386-pc "$disk"
+  grub-install --target=i386-pc --recheck --force "$disk"
 fi
 
 grub-mkconfig -o /boot/grub/grub.cfg
