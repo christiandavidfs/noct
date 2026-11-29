@@ -19,6 +19,34 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Rust tests
         run: cargo test --workspace
+      - name: Calamares YAML
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-yaml
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+          import yaml
+
+          roots = [
+              Path("iso/profile/airootfs/etc/calamares"),
+          ]
+          files = []
+          for root in roots:
+              files += sorted(root.rglob("*.conf"))
+              files += sorted(root.rglob("*.yaml"))
+          failed = False
+          for path in files:
+              try:
+                  yaml.safe_load(path.read_text())
+              except Exception as error:
+                  failed = True
+                  print(f"{path}: {error}", file=sys.stderr)
+          if failed:
+              sys.exit(1)
+          print(f"Calamares YAML OK ({len(files)} files)")
+          PY
+
       - name: Shell syntax
         run: |
           for script in install.sh iso/build.sh \
