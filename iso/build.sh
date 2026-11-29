@@ -128,6 +128,14 @@ for doc in README.md docs/INSTALL.md docs/INSTALL.es.md docs/ROADMAP.md; do
   install -Dm644 -- "$REPO_DIR/$doc" "$STAGE/airootfs/usr/share/doc/noga/$(basename -- "$doc")"
 done
 
+if [[ -d "$REPO_DIR/docs/images" ]]; then
+  install -d -- "$STAGE/airootfs/usr/share/doc/noga/images"
+  cp -a -- "$REPO_DIR/docs/images/." "$STAGE/airootfs/usr/share/doc/noga/images/"
+  # El README usa rutas docs/images para GitHub; en la copia offline también.
+  install -d -- "$STAGE/airootfs/usr/share/doc/noga/docs/images"
+  cp -a -- "$REPO_DIR/docs/images/." "$STAGE/airootfs/usr/share/doc/noga/docs/images/"
+fi
+
 if [[ "$VARIANT" == nvidia ]]; then
   sed -i 's|^iso_name=.*|iso_name="noga-nvidia"|' "$STAGE/profiledef.sh"
   sed -i "s|^iso_label=.*|iso_label=\"NOGA_NV_$(date +%Y%m)\"|" "$STAGE/profiledef.sh"

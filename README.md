@@ -223,6 +223,8 @@ The `android/` directory contains a Jetpack Compose launcher:
 - English/Spanish UI following the system language;
 - settings and theme/wallpaper sync.
 
+![Noct launcher](docs/images/noct-launcher-en.webp)
+
 Run `noct sync serve` on the desktop and enter the URL + token in the launcher’s **Sync** screen.
 
 ## Noga Linux

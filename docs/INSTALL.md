@@ -317,6 +317,8 @@ workspace**, ordered by recent use.
 | `Enter` / click | Jump to the selected window (switches monitor/workspace if needed) |
 | `Esc` / click outside | Cancel |
 
+![Rakia Alt+Tab window switcher](images/rakia-switcher.webp)
+
 The selected card shows a JPEG capture of the screen at open time; windows on a
 workspace that is not currently visible show their icon and a placeholder. The HUD never
 moves windows: it changes the active monitor/workspace and focuses the chosen window.

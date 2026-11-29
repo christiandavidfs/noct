@@ -319,6 +319,8 @@ monitores y workspaces**, ordenadas por uso reciente.
 | `Enter` / clic | Salta a la ventana elegida (cambia de monitor/workspace si hace falta) |
 | `Esc` / clic fuera | Cancela |
 
+![Conmutador de ventanas Alt+Tab de Rakia](images/rakia-switcher.webp)
+
 La tarjeta seleccionada muestra una captura JPEG de la pantalla al abrir; las ventanas de
 un workspace que no está visible muestran su icono y un placeholder. El HUD no mueve
 ventanas: cambia el monitor/workspace activo y enfoca la ventana elegida.

@@ -223,6 +223,8 @@ El directorio `android/` contiene un lanzador Jetpack Compose:
 - interfaz en inglés/español según el idioma del sistema;
 - ajustes y sincronización de tema/fondo.
 
+![Lanzador Noct](docs/images/noct-launcher-es.webp)
+
 Ejecuta `noct sync serve` en el escritorio e introduce la URL y el token en la pantalla **Sync** del lanzador.
 
 ## Noga Linux
