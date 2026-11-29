@@ -41,6 +41,11 @@ Marca elegida: **pequeño dodecaedro estrellado** `{5/2,5}`.
 
 - Fondo por defecto: `iso/profile/airootfs/usr/share/rakia/wallpapers/rakia-default.jpg`
   (imagen libre de Wallhaven, 16:9). Se queda como fondo de Rakia.
+- Wallpapers adicionales (16:9, 5120×2880), en la misma carpeta:
+  - `rakia-orbital.jpg` — la marca entre órbitas y arcos técnicos.
+  - `rakia-chrome.jpg` — cintas de cromo/luz mint sobre negro.
+  - `rakia-particles.jpg` — la estrella disolviéndose en partículas.
+  - `rakia-kepler.jpg` — minimalista, solo la marca y `{5/2, 5}`.
 - Noctalia arranca en **modo oscuro** (`mode = "dark"`, `shell_mode = "dark"`).
 - El fondo negro liso anterior queda retirado.
 
