@@ -762,6 +762,11 @@ install_theme_plugin() {
   [ -d "$src" ] || return 0
   run mkdir -p "$HOME/.local/share/noctalia/plugins"
   run cp -a "$src/." "$dest/"
+  local desktop="$REPO_DIR/iso/profile/airootfs/usr/share/applications/rakia-themes.desktop"
+  if [ -f "$desktop" ]; then
+    run mkdir -p "$HOME/.local/share/applications"
+    run install -Dm644 "$desktop" "$HOME/.local/share/applications/rakia-themes.desktop"
+  fi
   if [ "$DRY_RUN" -eq 0 ]; then
     python3 - "$HOME/.config/noctalia/plugins.json" <<'PYPLUGIN'
 import json

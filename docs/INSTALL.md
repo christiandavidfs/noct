@@ -337,7 +337,7 @@ moves windows: it changes the active monitor/workspace and focuses the chosen wi
 
 `Mod+Shift+Y` opens **Rakia Themes**, a Noctalia plugin that switches complete
 presets: palette, desktop wallpaper and greeter. It also adds a **Themes** tile
-to the Control Center.
+to the Control Center and a **Temas de Rakia** entry in the launcher.
 
 - **Rakia Mint** — the default: deep black with a mint nebula and the Kepler mark.
 - **Rakia Dots** — black, dot matrix and a single red accent, inspired by Nothing OS.

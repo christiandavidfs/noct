@@ -338,7 +338,7 @@ ventanas: cambia el monitor/workspace activo y enfoca la ventana elegida.
 
 `Mod+Shift+Y` abre **Rakia Themes**, un plugin de Noctalia que cambia presets
 completos: paleta, wallpaper del escritorio y greeter. También añade un tile
-**Themes** al Centro de control.
+**Themes** al Centro de control y una entrada **Temas de Rakia** en el lanzador.
 
 - **Rakia Mint** — el de por defecto: negro profundo, nebulosa mint y la marca Kepler.
 - **Rakia Dots** — negro, matriz de puntos y un solo rojo, inspirado en Nothing OS.

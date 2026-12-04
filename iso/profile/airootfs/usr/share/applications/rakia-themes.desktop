@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Temas de Rakia
+Name[en]=Rakia Themes
+Comment=Cambia paleta, wallpaper y greeter
+Comment[en]=Switch palette, wallpaper and greeter
+Exec=noctalia msg panel-open rakia/themes:panel
+Icon=palette
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=theme;tema;wallpaper;greeter;rakia;
