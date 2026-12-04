@@ -238,9 +238,11 @@ Estado actual:
 - la ISO live arranca en BIOS (syslinux) y UEFI (systemd-boot), con autologin a Umbriel + Noctalia;
 - las ediciones slim y NVIDIA se generan desde el mismo perfil;
 - la edición NVIDIA arranca en hardware NVIDIA real (dos monitores, NVML/nvidia-utils);
-- el instalador gráfico (Calamares) instala el sistema offline y escribe GRUB para BIOS y UEFI;
-- el conmutador de ventanas Alt+Tab (Quickshell) lista todas las ventanas de todos los
+- el instalador gráfico (Calamares) instala el sistema offline con borrado/alongside/replace/manual, LUKS2, swapfile y grupos opcionales, y escribe GRUB para BIOS y UEFI;
+- el conmutador de ventanas Alt+Tab (Quickshell, incluido en la ISO) lista todas las ventanas de todos los
   monitores y workspaces;
+- los cinco wallpapers de Rakia aparecen en el selector de Noctalia;
+- el plugin **Rakia Themes** (`Mod+Shift+Y`) cambia presets completos (paleta, wallpaper y greeter), empezando por **Rakia Mint** y **Rakia Dots**;
 - una capa de compatibilidad valida y repara la configuración tras actualizar Umbriel/Noctalia;
 - herramientas de CachyOS incluidas: `cachy-update`, `cachyos-packageinstaller` y `cachyos-kernel-manager`;
 - Brave, Thunar y mousepad incluidos, y pacman ya conoce los repositorios de CachyOS;

@@ -1,0 +1,28 @@
+{
+  "themes": [
+    {
+      "id": "rakia/mint",
+      "name": "Rakia Mint",
+      "description": "El Rakia de siempre: negro profundo y acento mint.",
+      "dir": "rakia-mint",
+      "swatches": [
+        "#000000",
+        "#98ffab",
+        "#e5e2e2"
+      ],
+      "default": true
+    },
+    {
+      "id": "rakia/dots",
+      "name": "Rakia Dots",
+      "description": "Negro, puntos y un solo rojo. Inspirado en Nothing OS/Glyph.",
+      "dir": "rakia-dots",
+      "swatches": [
+        "#000000",
+        "#d71921",
+        "#f2f2f2"
+      ],
+      "default": false
+    }
+  ]
+}

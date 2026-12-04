@@ -1,0 +1,18 @@
+id = "rakia/themes"
+name = "Rakia Themes"
+version = "0.1.0"
+plugin_api = 50
+author = "rakia"
+license = "MIT"
+icon = "palette"
+description = "Elige un tema completo de Rakia: paleta, wallpaper y greeter."
+tags = ["theming", "utility", "rakia"]
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 430
+height = "content"
+max_height = 780
+placement = "floating"
+position = "center"

@@ -1,0 +1,11 @@
+{
+  "panel": {
+    "title": "Temas de Rakia",
+    "subtitle": "Paleta, wallpaper y greeter en un solo cambio",
+    "applying": "Aplicando…",
+    "applying_theme": "Aplicando {name}…",
+    "applied": "Tema aplicado: {name}",
+    "error": "Error: {message}",
+    "empty": "No hay temas en {dir}"
+  }
+}
