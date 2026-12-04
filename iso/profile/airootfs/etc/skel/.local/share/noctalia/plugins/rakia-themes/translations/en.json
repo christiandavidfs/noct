@@ -7,5 +7,8 @@
     "applied": "Theme applied: {name}",
     "error": "Error: {message}",
     "empty": "No themes in {dir}"
+  },
+  "shortcut": {
+    "label": "Themes"
   }
 }
