@@ -334,27 +334,6 @@ ventanas: cambia el monitor/workspace activo y enfoca la ventana elegida.
   y `grim`. Si falta alguno, el wrapper cae a `window-focus-last` de Umbriel.
 - Memoria: unos 90 MB en reposo; la captura a pantalla completa se libera al cerrar.
 
-### Temas
-
-`Mod+Shift+Y` abre **Rakia Themes**, un plugin de Noctalia que cambia presets
-completos: paleta, wallpaper del escritorio y greeter. También añade un tile
-**Themes** al Centro de control y una entrada **Temas de Rakia** en el lanzador.
-
-- **Rakia Mint** — el de por defecto: negro profundo, nebulosa mint y la marca Kepler.
-- **Rakia Dots** — negro, matriz de puntos y un solo rojo, inspirado en Nothing OS.
-
-El plugin usa `noct theme apply`, así que el mismo preset se puede aplicar desde
-una terminal:
-
-```bash
-noct theme apply /usr/share/rakia/themes/rakia-dots/theme.json
-noct theme rollback
-```
-
-Para añadir presets, mete un bundle (`theme.json` + `wallpaper.jpg`) en
-`/usr/share/rakia/themes/<nombre>/` y añádelo a `index.json`. El plugin también
-busca presets en `~/.local/share/rakia/themes` para `install.sh --user`.
-
 ### Cheatsheet de Umbriel
 
 El overlay de atajos está desactivado al arrancar para no tapar el escritorio

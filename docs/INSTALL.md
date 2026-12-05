@@ -333,27 +333,6 @@ moves windows: it changes the active monitor/workspace and focuses the chosen wi
   `window-focus-last`.
 - Memory: about 90 MB while idle; the full-screen capture is released after closing.
 
-### Themes
-
-`Mod+Shift+Y` opens **Rakia Themes**, a Noctalia plugin that switches complete
-presets: palette, desktop wallpaper and greeter. It also adds a **Themes** tile
-to the Control Center and a **Temas de Rakia** entry in the launcher.
-
-- **Rakia Mint** — the default: deep black with a mint nebula and the Kepler mark.
-- **Rakia Dots** — black, dot matrix and a single red accent, inspired by Nothing OS.
-
-The plugin calls `noct theme apply`, so the same preset can be applied from a
-terminal:
-
-```bash
-noct theme apply /usr/share/rakia/themes/rakia-dots/theme.json
-noct theme rollback
-```
-
-Add more presets by dropping a theme bundle (`theme.json` + `wallpaper.jpg`) in
-`/usr/share/rakia/themes/<name>/` and adding it to `index.json`. The plugin also
-finds presets in `~/.local/share/rakia/themes` for `install.sh --user`.
-
 ### Umbriel cheatsheet
 
 The keybind overlay is disabled at startup to keep the desktop clean

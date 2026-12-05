@@ -756,41 +756,6 @@ install_rakia_assets() {
   run cp -a "$src/." "$RAKIA_SHARE/"
 }
 
-install_theme_plugin() {
-  local src="$REPO_DIR/iso/profile/airootfs/etc/skel/.local/share/noctalia/plugins/rakia-themes"
-  local dest="$HOME/.local/share/noctalia/plugins/rakia-themes"
-  [ -d "$src" ] || return 0
-  run mkdir -p "$HOME/.local/share/noctalia/plugins"
-  run cp -a "$src/." "$dest/"
-  local desktop="$REPO_DIR/iso/profile/airootfs/usr/share/applications/rakia-themes.desktop"
-  if [ -f "$desktop" ]; then
-    run mkdir -p "$HOME/.local/share/applications"
-    run install -Dm644 "$desktop" "$HOME/.local/share/applications/rakia-themes.desktop"
-  fi
-  if [ "$DRY_RUN" -eq 0 ]; then
-    python3 - "$HOME/.config/noctalia/plugins.json" <<'PYPLUGIN'
-import json
-import pathlib
-import sys
-
-path = pathlib.Path(sys.argv[1])
-path.parent.mkdir(parents=True, exist_ok=True)
-try:
-    data = json.loads(path.read_text()) if path.exists() else {}
-except Exception:
-    data = {}
-data.setdefault("version", 2)
-data.setdefault("sources", [])
-states = data.setdefault("states", {})
-states["rakia/themes"] = {"enabled": True}
-path.write_text(json.dumps(data, indent=2) + "\n")
-PYPLUGIN
-  fi
-  if command -v noctalia >/dev/null 2>&1; then
-    run noctalia msg plugins enable rakia/themes >/dev/null 2>&1 || true
-  fi
-}
-
 ensure_noctalia_config() {
   local cfg="$HOME/.config/noctalia/config.toml"
   local src="$REPO_DIR/iso/profile/airootfs/etc/skel/.config/noctalia/config.toml"
@@ -1182,7 +1147,6 @@ PY
 configure_noct() {
   log "$(say 'Configuring Noct' 'Configuración de Noct')"
   install_rakia_assets
-  install_theme_plugin
   ensure_umbriel_config
   ensure_noctalia_config
   run "$NOCT_BIN" doctor --fix || true

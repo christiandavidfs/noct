@@ -1,7 +1,0 @@
-config_version = 20
-
-[plugins]
-enabled = [
-    "noct/effects",
-    "rakia/themes"
-]

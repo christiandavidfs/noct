@@ -118,7 +118,6 @@ default_extent_fraction = 0.5
 "Mod+Shift+P" = "dpms-off"
 "Mod+Shift+Q" = "spawn noct msg panel-toggle session"
 "Mod+Shift+Return" = "spawn noct msg panel-toggle wallpaper"
-"Mod+Shift+Y" = "spawn noctalia msg panel-toggle rakia/themes:panel"
 "Mod+Shift+S" = "spawn noct msg settings-toggle"
 "Mod+Shift+V" = "window-focus-switch-floating"
 "Mod+Shift+WheelDown" = "window-focus-right"
