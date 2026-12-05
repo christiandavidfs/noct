@@ -756,6 +756,27 @@ install_rakia_assets() {
   run cp -a "$src/." "$RAKIA_SHARE/"
 }
 
+install_boot_editor() {
+  local plugin="$REPO_DIR/iso/profile/airootfs/etc/skel/.local/share/noctalia/plugins/rakia-boot"
+  local desktop="$REPO_DIR/iso/profile/airootfs/usr/share/applications/rakia-boot.desktop"
+  local tool="$REPO_DIR/iso/profile/airootfs/usr/local/bin/noga-boot"
+  [ -d "$plugin" ] || return 0
+  run mkdir -p "$HOME/.local/share/noctalia/plugins/rakia-boot"
+  run cp -a "$plugin/." "$HOME/.local/share/noctalia/plugins/rakia-boot/"
+  if [ -f "$desktop" ]; then
+    run mkdir -p "$HOME/.local/share/applications"
+    run install -Dm644 "$desktop" "$HOME/.local/share/applications/rakia-boot.desktop"
+  fi
+  if [ "$USER_ONLY" -eq 1 ]; then
+    warn "$(say 'Noga Boot needs a system-wide /usr/local/bin; skipping the root helper' 'Noga Boot necesita /usr/local/bin; se omite el helper con --user')"
+  else
+    as_root install -Dm755 "$tool" /usr/local/bin/noga-boot
+  fi
+  if command -v noctalia >/dev/null 2>&1; then
+    run noctalia msg plugins enable rakia/boot >/dev/null 2>&1 || true
+  fi
+}
+
 ensure_noctalia_config() {
   local cfg="$HOME/.config/noctalia/config.toml"
   local src="$REPO_DIR/iso/profile/airootfs/etc/skel/.config/noctalia/config.toml"
@@ -1147,6 +1168,7 @@ PY
 configure_noct() {
   log "$(say 'Configuring Noct' 'Configuración de Noct')"
   install_rakia_assets
+  install_boot_editor
   ensure_umbriel_config
   ensure_noctalia_config
   run "$NOCT_BIN" doctor --fix || true

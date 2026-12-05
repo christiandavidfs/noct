@@ -40,6 +40,8 @@ impacto, no por dificultad.
 - [x] **Grupos de paquetes**: navegador/oficina/gaming/dev desde los repos (requieren red).
 - [x] **Preflight**: espacio, batería, red, Secure Boot; avisos antes de formatear.
 - [x] Resumen del instalador con el dispositivo real (`/dev/vda`, `/dev/nvme0n1`, …).
+- [x] **Editor de arranque** (`Noga Boot`): elige el kernel por defecto de GRUB
+      (`GRUB_TOP_LEVEL`) o systemd-boot, con backup y rollback; Limine pendiente.
 
 ## Fase 3 — Actualizaciones reversibles
 

@@ -1,0 +1,359 @@
+#!/usr/bin/env python3
+"""Noga Boot: elige el kernel por defecto de CachyOS/Noga.
+
+Soporta GRUB (GRUB_TOP_LEVEL + grub-mkconfig) y systemd-boot. No instala ni
+desinstala kernels: solo cambia cuál arranca por defecto. Los cambios se
+guardan con backup y se pueden revertir con `noga-boot rollback`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+BACKUP_ROOT = Path("/var/backups/noga-boot")
+GRUB_DEFAULT = Path("/etc/default/grub")
+GRUB_CFG = Path("/boot/grub/grub.cfg")
+MODULES = Path("/usr/lib/modules")
+BOOT = Path("/boot")
+
+
+def fail(message: str, code: int = 1) -> "NoReturn":
+    print(f"noga-boot: {message}", file=sys.stderr)
+    raise SystemExit(code)
+
+
+def run(args: list[str], check: bool = True) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(args, text=True, capture_output=True, check=check)
+
+
+def require_root(dry_run: bool) -> None:
+    if dry_run:
+        return
+    if os.geteuid() != 0:
+        fail("se necesita root; ejecuta con `pkexec noga-boot ...` o `sudo noga-boot ...`")
+
+
+def bootloader() -> str:
+    if GRUB_DEFAULT.exists():
+        return "grub"
+    if (BOOT / "loader" / "loader.conf").exists() or (BOOT / "loader" / "entries").is_dir():
+        return "systemd-boot"
+    if (BOOT / "limine.conf").exists() or Path("/etc/default/limine").exists():
+        return "limine"
+    return "unknown"
+
+
+def module_info(base: str) -> tuple[str | None, Path | None]:
+    """Devuelve (version, ruta_modulo) para un pkgbase de kernel."""
+    for path in sorted(MODULES.glob("*")):
+        pkgbase = path / "pkgbase"
+        if pkgbase.is_file():
+            try:
+                if pkgbase.read_text().strip() == base:
+                    return path.name, path
+            except OSError:
+                pass
+        vmlinuz = path / "vmlinuz"
+        if vmlinuz.exists():
+            try:
+                if vmlinuz.resolve() == (BOOT / f"vmlinuz-{base}").resolve():
+                    return path.name, path
+            except OSError:
+                pass
+    return None, None
+
+
+def grub_top_level() -> str | None:
+    try:
+        text = GRUB_DEFAULT.read_text()
+    except OSError:
+        return None
+    match = re.search(r"^\s*GRUB_TOP_LEVEL\s*=\s*['\"]?([^'\"\n]+)['\"]?", text, re.M)
+    if not match:
+        return None
+    return Path(match.group(1).strip()).name.removeprefix("vmlinuz-")
+
+
+def grub_kernels() -> list[dict]:
+    kernels = []
+    default = grub_top_level()
+    running = os.uname().release
+    for image in sorted(BOOT.glob("vmlinuz-*")):
+        if not image.is_file():
+            continue
+        base = image.name.removeprefix("vmlinuz-")
+        version, moddir = module_info(base)
+        initrd = BOOT / f"initramfs-{base}.img"
+        kernels.append({
+            "id": base,
+            "package": base,
+            "version": version,
+            "module": str(moddir) if moddir else None,
+            "kernel": str(image),
+            "initramfs": str(initrd) if initrd.exists() else None,
+            "default": base == default if default else False,
+            "running": version == running if version else False,
+        })
+    if kernels and default is None:
+        kernels[0]["default"] = True
+    return kernels
+
+
+def systemd_entries() -> tuple[list[dict], str | None]:
+    entries_dir = BOOT / "loader" / "entries"
+    loader = BOOT / "loader" / "loader.conf"
+    default = None
+    if loader.is_file():
+        for line in loader.read_text(errors="replace").splitlines():
+            match = re.match(r"^\s*default\s+(.+?)\s*$", line)
+            if match:
+                default = match.group(1).strip()
+                break
+    entries = []
+    running = os.uname().release
+    for entry in sorted(entries_dir.glob("*.conf")) if entries_dir.is_dir() else []:
+        title = entry.stem
+        linux = None
+        for line in entry.read_text(errors="replace").splitlines():
+            match = re.match(r"^\s*(?:title|linux)\s+(.+?)\s*$", line)
+            if not match:
+                continue
+            if line.lstrip().startswith("title"):
+                title = match.group(1)
+            else:
+                linux = match.group(1)
+        base = Path(linux).name.removeprefix("vmlinuz-") if linux else entry.stem
+        version, _ = module_info(base)
+        entries.append({
+            "id": entry.name,
+            "package": base,
+            "version": version,
+            "kernel": linux,
+            "initramfs": None,
+            "default": entry.name == default or (default is None and not entries),
+            "running": version == running if version else False,
+        })
+    return entries, default
+
+
+def snapshot() -> dict:
+    loader, grub = bootloader(), None
+    if loader == "grub":
+        kernels = grub_kernels()
+        default = next((k["id"] for k in kernels if k["default"]), None)
+    elif loader == "systemd-boot":
+        kernels, default = systemd_entries()
+    else:
+        kernels, default = [], None
+    return {
+        "bootloader": loader,
+        "default": default,
+        "running": os.uname().release,
+        "kernels": kernels,
+    }
+
+
+def human(data: dict) -> None:
+    print(f"Gestor de arranque: {data['bootloader']}")
+    if data.get("default"):
+        print(f"Kernel por defecto: {data['default']}")
+    print(f"Kernel en ejecución: {data['running']}")
+    if data["bootloader"] == "limine":
+        print("Limine detectado; aún no se edita desde noga-boot.")
+        return
+    if not data["kernels"]:
+        print("No se encontraron kernels instalados.")
+        return
+    print("\nKernels:")
+    for kernel in data["kernels"]:
+        marks = []
+        if kernel["default"]:
+            marks.append("por defecto")
+        if kernel["running"]:
+            marks.append("en ejecución")
+        suffix = f"  [{', '.join(marks)}]" if marks else ""
+        print(f"  {kernel['id']:<32} {kernel['version'] or 'versión desconocida'}{suffix}")
+
+
+def backup_dir() -> Path:
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    path = BACKUP_ROOT / stamp
+    path.mkdir(parents=True, exist_ok=False)
+    return path
+
+
+def save_state(path: Path, data: dict) -> None:
+    (path / "state.json").write_text(json.dumps(data, indent=2) + "\n")
+
+
+def grub_write(base: str, dry_run: bool) -> list[str]:
+    target = f"/boot/vmlinuz-{base}"
+    if not Path(target).is_file():
+        fail(f"no existe {target}")
+    if not (BOOT / f"initramfs-{base}.img").is_file():
+        fail(f"no existe /boot/initramfs-{base}.img; el kernel no está completo")
+
+    text = GRUB_DEFAULT.read_text()
+    lines = text.splitlines()
+    output = []
+    seen_top = seen_default = False
+    for line in lines:
+        if re.match(r"^\s*GRUB_TOP_LEVEL\s*=", line):
+            if not seen_top:
+                output.append(f"GRUB_TOP_LEVEL='{target}'")
+                seen_top = True
+            continue
+        if re.match(r"^\s*GRUB_DEFAULT\s*=", line):
+            if not seen_default:
+                output.append("GRUB_DEFAULT=0")
+                seen_default = True
+            continue
+        output.append(line)
+    if not seen_top:
+        output.append(f"GRUB_TOP_LEVEL='{target}'")
+    if not seen_default:
+        output.append("GRUB_DEFAULT=0")
+    new_text = "\n".join(output).rstrip("\n") + "\n"
+
+    steps = [
+        f"GRUB_TOP_LEVEL -> {target}",
+        "GRUB_DEFAULT -> 0",
+        "grub-mkconfig -o /boot/grub/grub.cfg",
+    ]
+    if dry_run:
+        return steps
+
+    backup = backup_dir()
+    shutil.copy2(GRUB_DEFAULT, backup / "default-grub")
+    if GRUB_CFG.exists():
+        shutil.copy2(GRUB_CFG, backup / "grub.cfg")
+    save_state(backup, {"bootloader": "grub", "base": base, "created": int(time.time())})
+
+    tmp = GRUB_DEFAULT.with_suffix(".noga-tmp")
+    tmp.write_text(new_text)
+    os.chmod(tmp, GRUB_DEFAULT.stat().st_mode)
+    os.replace(tmp, GRUB_DEFAULT)
+
+    result = run(["grub-mkconfig", "-o", str(GRUB_CFG)], check=False)
+    if result.returncode != 0:
+        shutil.copy2(backup / "default-grub", GRUB_DEFAULT)
+        if (backup / "grub.cfg").exists():
+            shutil.copy2(backup / "grub.cfg", GRUB_CFG)
+        fail(f"grub-mkconfig falló; restaurado. {result.stderr.strip()}")
+    cfg = GRUB_CFG.read_text(errors="replace")
+    if f"vmlinuz-{base}" not in cfg:
+        shutil.copy2(backup / "default-grub", GRUB_DEFAULT)
+        if (backup / "grub.cfg").exists():
+            shutil.copy2(backup / "grub.cfg", GRUB_CFG)
+        fail("la nueva grub.cfg no contiene el kernel elegido; restaurado")
+    return steps
+
+
+def systemd_write(entry_id: str, dry_run: bool) -> list[str]:
+    loader = BOOT / "loader" / "loader.conf"
+    if not (BOOT / "loader" / "entries" / entry_id).is_file():
+        fail(f"no existe la entrada {entry_id}")
+    steps = [f"default -> {entry_id}", "recargar systemd-boot"]
+    if dry_run:
+        return steps
+    backup = backup_dir()
+    shutil.copy2(loader, backup / "loader.conf")
+    save_state(backup, {"bootloader": "systemd-boot", "entry": entry_id, "created": int(time.time())})
+    text = loader.read_text() if loader.exists() else ""
+    lines = [line for line in text.splitlines() if not re.match(r"^\s*default\s+", line)]
+    lines.append(f"default {entry_id}")
+    tmp = loader.with_suffix(".noga-tmp")
+    tmp.write_text("\n".join(lines) + "\n")
+    os.replace(tmp, loader)
+    return steps
+
+
+def set_default(base: str, dry_run: bool) -> dict:
+    require_root(dry_run)
+    data = snapshot()
+    if data["bootloader"] == "limine":
+        fail("Limine todavía no está soportado")
+    if data["bootloader"] == "unknown":
+        fail("no se detectó GRUB, systemd-boot ni Limine")
+    if data["bootloader"] == "grub":
+        steps = grub_write(base, dry_run)
+    else:
+        steps = systemd_write(base, dry_run)
+    return {
+        "ok": True,
+        "dry_run": dry_run,
+        "bootloader": data["bootloader"],
+        "default": base,
+        "steps": steps,
+    }
+
+
+def rollback(dry_run: bool) -> dict:
+    require_root(dry_run)
+    backups = sorted([p for p in BACKUP_ROOT.glob("*") if (p / "state.json").is_file()])
+    if not backups:
+        fail("no hay backups en /var/backups/noga-boot")
+    backup = backups[-1]
+    state = json.loads((backup / "state.json").read_text())
+    steps = [f"restaurar {backup}"]
+    if dry_run:
+        return {"ok": True, "dry_run": True, "backup": str(backup), "steps": steps}
+    if state["bootloader"] == "grub":
+        shutil.copy2(backup / "default-grub", GRUB_DEFAULT)
+        if (backup / "grub.cfg").exists():
+            shutil.copy2(backup / "grub.cfg", GRUB_CFG)
+        result = run(["grub-mkconfig", "-o", str(GRUB_CFG)], check=False)
+        if result.returncode != 0:
+            fail(f"grub-mkconfig falló al revertir: {result.stderr.strip()}")
+    else:
+        shutil.copy2(backup / "loader.conf", BOOT / "loader" / "loader.conf")
+    return {"ok": True, "dry_run": False, "backup": str(backup), "steps": steps}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="noga-boot", description="Elige el kernel por defecto")
+    parser.add_argument("--json", action="store_true", help="salida JSON")
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("list", help="lista los kernels instalados")
+    sub.add_parser("status", help="muestra el gestor y el kernel por defecto")
+    set_p = sub.add_parser("set", help="elige un kernel por defecto")
+    set_p.add_argument("kernel", help="id del kernel, por ejemplo linux-cachyos-bore")
+    set_p.add_argument("--dry-run", action="store_true", help="no cambia nada")
+    rb = sub.add_parser("rollback", help="restaura el último cambio")
+    rb.add_argument("--dry-run", action="store_true", help="no cambia nada")
+    args = parser.parse_args()
+
+    if args.command in ("list", "status"):
+        data = snapshot()
+        if args.json:
+            print(json.dumps(data, indent=2))
+        else:
+            human(data)
+        return
+
+    if args.command == "set":
+        result = set_default(args.kernel, args.dry_run)
+    else:
+        result = rollback(args.dry_run)
+
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        for step in result["steps"]:
+            print(f"· {step}")
+        if result.get("dry_run"):
+            print("Dry run: no se cambió nada.")
+        else:
+            print("Hecho.")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,21 @@
+{
+  "panel": {
+    "title": "Arranque",
+    "subtitle": "Elige el kernel por defecto de GRUB o systemd-boot",
+    "applying": "Aplicando…",
+    "applying_kernel": "Cambiando a {name}…",
+    "applied": "Kernel por defecto: {name}",
+    "rolling_back": "Restaurando el arranque anterior…",
+    "rolled_back": "Arranque anterior restaurado",
+    "loading": "Leyendo kernels…",
+    "empty": "No se encontraron kernels instalados.",
+    "unknown_version": "versión desconocida",
+    "limine": "Limine detectado; este editor aún no modifica Limine.",
+    "bad_json": "respuesta inválida de noga-boot",
+    "error": "Error: {message}",
+    "rollback": "Deshacer último cambio"
+  },
+  "shortcut": {
+    "label": "Arranque"
+  }
+}

@@ -334,6 +334,30 @@ ventanas: cambia el monitor/workspace activo y enfoca la ventana elegida.
   y `grim`. Si falta alguno, el wrapper cae a `window-focus-last` de Umbriel.
 - Memoria: unos 90 MB en reposo; la captura a pantalla completa se libera al cerrar.
 
+### Editor de arranque
+
+`Mod+Shift+B` abre **Noga Boot** (también **Arranque de Noga** en el lanzador).
+Lista los kernels instalados y cambia el que se usa por defecto en los próximos
+arranques.
+
+- **GRUB**: actualiza `GRUB_TOP_LEVEL` y `GRUB_DEFAULT=0`, y ejecuta
+  `grub-mkconfig`. Es el valor que usa CachyOS; `cachyos-kernel-manager` instala
+  kernels pero no lo cambia.
+- **systemd-boot**: cambia la entrada por defecto en `loader.conf`.
+- Cada cambio queda en `/var/backups/noga-boot` y se puede deshacer desde el
+  panel o con `noga-boot rollback`.
+- El panel autentica con `pkexec`; nunca toca los paquetes de kernel.
+
+```bash
+noga-boot list
+noga-boot set linux-cachyos-bore --dry-run
+sudo noga-boot set linux-cachyos-bore
+sudo noga-boot rollback
+```
+
+Limine se detecta pero aún no se edita. Si a un kernel le falta el initramfs o
+el directorio de módulos, no deja seleccionarlo.
+
 ### Cheatsheet de Umbriel
 
 El overlay de atajos está desactivado al arrancar para no tapar el escritorio

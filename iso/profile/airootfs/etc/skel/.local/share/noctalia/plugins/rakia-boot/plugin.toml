@@ -1,0 +1,22 @@
+id = "rakia/boot"
+name = "Rakia Boot"
+version = "0.1.0"
+plugin_api = 50
+author = "rakia"
+license = "MIT"
+icon = "power"
+description = "Elige el kernel con el que arranca CachyOS/Noga."
+tags = ["system", "boot", "utility"]
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 460
+height = "content"
+max_height = 760
+placement = "floating"
+position = "center"
+
+[[shortcut]]
+id = "boot"
+entry = "shortcut.luau"

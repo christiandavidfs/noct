@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Arranque de Noga
+Name[en]=Noga Boot
+Comment=Elige el kernel por defecto
+Comment[en]=Choose the default kernel
+Exec=noctalia msg panel-open rakia/boot:panel
+Icon=power
+Terminal=false
+Categories=System;Settings;
+Keywords=boot;kernel;grub;systemd-boot;arranque;kernel;

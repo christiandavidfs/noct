@@ -1,0 +1,21 @@
+{
+  "panel": {
+    "title": "Boot",
+    "subtitle": "Choose the default kernel for GRUB or systemd-boot",
+    "applying": "Applying…",
+    "applying_kernel": "Switching to {name}…",
+    "applied": "Default kernel: {name}",
+    "rolling_back": "Restoring the previous boot setup…",
+    "rolled_back": "Previous boot setup restored",
+    "loading": "Reading kernels…",
+    "empty": "No installed kernels found.",
+    "unknown_version": "unknown version",
+    "limine": "Limine detected; this editor does not modify Limine yet.",
+    "bad_json": "invalid noga-boot response",
+    "error": "Error: {message}",
+    "rollback": "Undo last change"
+  },
+  "shortcut": {
+    "label": "Boot"
+  }
+}

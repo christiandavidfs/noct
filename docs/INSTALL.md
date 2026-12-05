@@ -333,6 +333,29 @@ moves windows: it changes the active monitor/workspace and focuses the chosen wi
   `window-focus-last`.
 - Memory: about 90 MB while idle; the full-screen capture is released after closing.
 
+### Boot editor
+
+`Mod+Shift+B` opens **Noga Boot** (also **Arranque de Noga** in the launcher).
+It lists the installed kernels and changes the default one for the next boots.
+
+- **GRUB**: updates `GRUB_TOP_LEVEL` and `GRUB_DEFAULT=0`, then runs
+  `grub-mkconfig`. This is the value CachyOS uses; `cachyos-kernel-manager`
+  installs kernels but does not change it.
+- **systemd-boot**: changes the default entry in `loader.conf`.
+- Every change is saved in `/var/backups/noga-boot` and can be undone from the
+  panel or with `noga-boot rollback`.
+- The panel authenticates with `pkexec`; it never edits a kernel package.
+
+```bash
+noga-boot list
+noga-boot set linux-cachyos-bore --dry-run
+sudo noga-boot set linux-cachyos-bore
+sudo noga-boot rollback
+```
+
+Limine is detected but not edited yet. If a kernel lacks its initramfs or module
+directory, the tool refuses to select it.
+
 ### Umbriel cheatsheet
 
 The keybind overlay is disabled at startup to keep the desktop clean
