@@ -418,6 +418,34 @@ sudo noga-system snapshot-cleanup --keep 10
 sudo noga-system snapshot-restore 12
 ```
 
+### Appearance
+
+The ISO and the installed system share the same visual base:
+
+- **Fonts**: Inter for the interface; Noto Sans and DejaVu as fallback through
+  Fontconfig and `~/.config/gtk-3.0/settings.ini` / `gtk-4.0`.
+- **Icons**: Papirus-Dark; **cursors**: Adwaita; **sounds**: freedesktop.
+- **Plymouth**: `rakia` theme with the Kepler logo. The installer adds the
+  `plymouth` hook to the initramfs and `splash` to the boot options; the live
+  image does not use it.
+- **GRUB**: `rakia` theme with a Kepler background, menu on the right and its own
+  font (`GRUB_THEME` and `GRUB_FONT` in `/etc/default/grub`).
+- **Syslinux** (live): dark splash with the brand and Rakia-green selection.
+
+```bash
+# List or change the Plymouth theme
+plymouth-set-default-theme -l
+sudo plymouth-set-default-theme rakia
+sudo mkinitcpio -P
+
+# Go back to the previous Plymouth theme
+sudo plymouth-set-default-theme spinner
+sudo mkinitcpio -P
+```
+
+To remove the GRUB theme, delete `GRUB_THEME` and `GRUB_FONT` from
+`/etc/default/grub` and run `sudo grub-mkconfig -o /boot/grub/grub.cfg`.
+
 ### Umbriel cheatsheet
 
 The keybind overlay is disabled at startup to keep the desktop clean

@@ -1,0 +1,39 @@
+# Noga Linux — tema de GRUB de Rakia.
+# El fondo ya incluye la marca; el menú se alinea a la derecha para no tapar
+# la geometría de Kepler.
+
+title-text: ""
+desktop-image: "background.png"
+desktop-color: "#050706"
+terminal-font: "Unifont Regular 16"
+terminal-left: "0"
+terminal-top: "0"
+terminal-width: "100%"
+terminal-height: "100%"
+terminal-border: "0"
+
++ boot_menu {
+  left = 54%
+  top = 28%
+  width = 38%
+  height = 52%
+  item_font = "Rakia Sans Regular 20"
+  item_color = "#a8b5ae"
+  selected_item_color = "#7cffb2"
+  item_height = 36
+  item_spacing = 8
+  item_icon_space = 10
+  icon_width = 24
+  icon_height = 24
+}
+
++ label {
+  left = 54%
+  top = 20%
+  width = 38%
+  align = "center"
+  id = "__timeout__"
+  text = "Arranca en %d segundos"
+  color = "#7f8f87"
+  font = "Rakia Sans Regular 20"
+}

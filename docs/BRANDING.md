@@ -64,6 +64,14 @@ Marca elegida: **pequeño dodecaedro estrellado** `{5/2,5}`.
 - Calamares: `branding/noga/*` (logo, icono, welcome, slideshow) y
   `GRUB_DISTRIBUTOR`.
 - Menús de syslinux y systemd-boot.
+- **Plymouth**: tema `rakia` en
+  `iso/profile/airootfs/usr/share/plymouth/themes/rakia` (two-step, marca mint,
+  spinner tintado); se activa en `/etc/plymouth/plymouthd.conf` y el instalador
+  añade el hook y `splash`.
+- **GRUB**: tema `rakia` en
+  `iso/profile/airootfs/usr/share/grub/themes/rakia` (fondo `rakia-particles`,
+  menú a la derecha, fuente `Rakia Sans` generada con `grub-mkfont`).
+- **Syslinux live**: `iso/profile/syslinux/splash.png` y selección mint.
 - `/etc/skel`: fondo por defecto, tema oscuro, dock con la marca y sesión
   `rakia.desktop`.
 - README/README.es y guías.

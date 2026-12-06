@@ -1,0 +1,40 @@
+[Plymouth Theme]
+Name=Rakia
+Description=Arranque gráfico de Noga Linux
+ModuleName=two-step
+
+[two-step]
+Font=Inter 12
+TitleFont=Inter 30
+MonospaceFont=DejaVu Sans Mono 12
+ImageDir=/usr/share/plymouth/themes/rakia
+DialogHorizontalAlignment=.5
+DialogVerticalAlignment=.45
+TitleHorizontalAlignment=.5
+TitleVerticalAlignment=.35
+HorizontalAlignment=.5
+VerticalAlignment=.72
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.40
+Transition=none
+TransitionDuration=0.0
+BackgroundStartColor=0x050706
+BackgroundEndColor=0x050706
+ProgressBarBackgroundColor=0x1b241f
+ProgressBarForegroundColor=0x7cffb2
+MessageBelowAnimation=true
+
+[boot-up]
+UseEndAnimation=false
+UseFirmwareBackground=false
+
+[shutdown]
+UseEndAnimation=false
+UseFirmwareBackground=false
+
+[reboot]
+UseEndAnimation=false
+UseFirmwareBackground=false
+
+[updates]
+SuppressMessages=true

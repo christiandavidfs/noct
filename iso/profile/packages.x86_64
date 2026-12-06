@@ -21,6 +21,7 @@ linux-firmware-other
 syslinux
 mkinitcpio
 mkinitcpio-archiso
+plymouth
 systemd
 grub
 efibootmgr
@@ -79,6 +80,11 @@ xwayland-satellite
 xorg-xwayland
 ttf-dejavu
 noto-fonts-emoji
+noto-fonts
+inter-font
+papirus-icon-theme
+adwaita-cursors
+sound-theme-freedesktop
 wl-clipboard
 grim
 slurp

@@ -4,6 +4,7 @@
 
 [shell]
 polkit_agent = true
+font_family = "Inter"
 avatar_path = "/usr/share/rakia/branding/rakia-avatar.png"
 
 [theme]

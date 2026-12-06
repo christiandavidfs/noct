@@ -71,12 +71,15 @@ impacto, no por dificultad.
 
 ## Fase 5 — Pulido
 
-- [ ] Plymouth + tema GRUB + greeter con la marca Kepler.
+- [x] **Plymouth** con tema Rakia y **tema de GRUB** con la marca Kepler; el
+      instalador añade el hook y `splash` al initramfs.
+- [ ] Greeter de Noctalia con la marca Kepler.
 - [ ] Bloqueo de pantalla al suspender y al cerrar sesión.
 - [x] Documentación offline en `/usr/share/doc/noga` (README, INSTALL, ROADMAP).
 - [x] **Alt+Tab global**: HUD 3D con todas las ventanas de todos los monitores y
       workspaces, orden por uso reciente y salto directo (Quickshell).
-- [ ] Fuentes, iconos, cursores, sonidos y OSD coherentes.
+- [x] Fuentes Inter/Noto, iconos Papirus, cursores Adwaita, sonidos freedesktop y
+      OSD coherente con el tema de Noctalia.
 - [x] Fondos propios (orbital, chrome, particles, Kepler) y pantalla de bienvenida.
 
 ## Fase 6 — Ingeniería y distribución
@@ -120,6 +123,16 @@ Marcar solo después de verificarlas en una VM con btrfs o en un disco secundari
       **Cambiar kernel** abre Noga Boot.
 - [ ] `pkexec` encuentra `/usr/local/bin/noga-system` en el sistema instalado,
       no solo en el host de desarrollo.
+
+### Apariencia y arranque
+
+- [ ] Plymouth muestra el logo de Rakia y el spinner en el sistema instalado
+      (el live no lo usa) y no rompe el prompt de LUKS.
+- [ ] Tema de GRUB: fondo Kepler, menú legible a la derecha, fuente Rakia y
+      timeout correcto en BIOS y UEFI.
+- [ ] Inter/Noto, Papirus-Dark, cursores Adwaita y sonidos freedesktop en Thunar,
+      mousepad, Brave y apps GTK.
+- [ ] Splash de Syslinux legible en el live (texto encima del fondo oscuro).
 
 ### ISO e instalador
 

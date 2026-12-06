@@ -244,6 +244,7 @@ Current status:
 - **Noga Boot** (`noga-boot`, `Mod+Shift+B` or the launcher) chooses the default kernel for GRUB/systemd-boot, with backup and rollback;
 - **Noga System** (`noga-system`, `Mod+Shift+I` or the launcher) gathers updates, kernel, GPU, disk, services, firewall and Secure Boot, warns about a pending restart and opens the update;
 - **Noga Snapshots** (`Mod+Shift+H` or the launcher) lists and creates snapshots, restores `/etc` with a safety snapshot first, offers bulk cleanup and manual selection, and links to booting a snapshot from GRUB;
+- **Rakia appearance**: Plymouth with the Kepler logo, GRUB theme, Inter font, Noto fallback, Papirus icons, Adwaita cursors and freedesktop sounds;
 - a compatibility layer validates and repairs the desktop configuration after Umbriel/Noctalia updates;
 - CachyOS tools included: `cachy-update`, `cachyos-packageinstaller` and `cachyos-kernel-manager`;
 - Brave, Thunar and mousepad included, and pacman already knows the CachyOS repositories;

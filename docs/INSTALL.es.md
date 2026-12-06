@@ -421,6 +421,33 @@ sudo noga-system snapshot-cleanup --keep 10
 sudo noga-system snapshot-restore 12
 ```
 
+### Apariencia
+
+La ISO y el sistema instalado comparten la misma base visual:
+
+- **Fuentes**: Inter para la interfaz; Noto Sans y DejaVu como respaldo mediante
+  Fontconfig y `~/.config/gtk-3.0/settings.ini` / `gtk-4.0`.
+- **Iconos**: Papirus-Dark; **cursores**: Adwaita; **sonidos**: freedesktop.
+- **Plymouth**: tema `rakia` con el logo de Kepler. El instalador añade el hook
+  `plymouth` al initramfs y `splash` al arranque; el live no lo usa.
+- **GRUB**: tema `rakia` con fondo Kepler, menú a la derecha y fuente propia
+  (`GRUB_THEME` y `GRUB_FONT` en `/etc/default/grub`).
+- **Syslinux** (live): splash oscuro con la marca y selección en verde Rakia.
+
+```bash
+# Ver o cambiar el tema de Plymouth
+plymouth-set-default-theme -l
+sudo plymouth-set-default-theme rakia
+sudo mkinitcpio -P
+
+# Volver al tema anterior de Plymouth
+sudo plymouth-set-default-theme spinner
+sudo mkinitcpio -P
+```
+
+Para quitar el tema de GRUB, borra `GRUB_THEME` y `GRUB_FONT` de
+`/etc/default/grub` y ejecuta `sudo grub-mkconfig -o /boot/grub/grub.cfg`.
+
 ### Cheatsheet de Umbriel
 
 El overlay de atajos está desactivado al arrancar para no tapar el escritorio
