@@ -14,6 +14,8 @@ ISO=""
 DISK=""
 UEFI=0
 KVM=1
+DISPLAY_MODE=gtk
+BOOT_ORDER=d
 MEMORY=4096
 CPUS=4
 
@@ -24,6 +26,8 @@ Uso: test-qemu.sh [opciones]
   --iso RUTA      ISO a arrancar (por defecto, la última de build/iso-out)
   --disk RUTA     disco qcow2 para instalar (se crea de 24G si no existe)
   --uefi          arranca con OVMF (requiere edk2-ovmf)
+  --vnc           muestra la VM por VNC en 127.0.0.1:1 (gvncviewer)
+  --disk-boot     arranca primero el disco instalado (no la ISO)
   --no-kvm        usa emulación TCG (lento; para depurar)
   --memory MB     RAM en MB (por defecto 4096)
   --cpus N        vCPUs (por defecto 4)
@@ -36,6 +40,8 @@ while (($#)); do
     --iso) ISO="$2"; shift 2 ;;
     --disk) DISK="$2"; shift 2 ;;
     --uefi) UEFI=1; shift ;;
+    --vnc) DISPLAY_MODE=vnc; shift ;;
+    --disk-boot) BOOT_ORDER=c; shift ;;
     --no-kvm) KVM=0; shift ;;
     --memory) MEMORY="$2"; shift 2 ;;
     --cpus) CPUS="$2"; shift 2 ;;
@@ -62,16 +68,22 @@ args=(
   -machine q35,accel=kvm:tcg
   -m "$MEMORY"
   -smp "$CPUS"
-  -boot d
+  -boot "$BOOT_ORDER"
   -cdrom "$ISO"
   -device qemu-xhci
   -device usb-tablet
   -vga std
-  -display gtk,show-cursor=on
+  -name "Noga Linux (QEMU)"
   -netdev user,id=net0
   -device virtio-net-pci,netdev=net0
   -serial "file:$BUILD_DIR/qemu-serial.log"
 )
+
+if [[ "$DISPLAY_MODE" == vnc ]]; then
+  args+=(-display vnc=127.0.0.1:1)
+else
+  args+=(-display gtk,show-cursor=on)
+fi
 
 if ((KVM)); then
   if [[ -r /dev/kvm ]]; then
@@ -118,4 +130,7 @@ fi
 
 printf 'Arrancando %s\n' "$ISO"
 printf 'Serial: %s/qemu-serial.log\n' "$BUILD_DIR"
+if [[ "$DISPLAY_MODE" == vnc ]]; then
+  printf 'VNC: 127.0.0.1:1  →  gvncviewer 127.0.0.1:1\n'
+fi
 exec qemu-system-x86_64 "${args[@]}"
