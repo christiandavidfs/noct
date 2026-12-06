@@ -1,0 +1,21 @@
+# Maintainer: Noga Linux <https://github.com/christiandavidfs/noct>
+pkgname=noct-bin
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="CLI de integración de Noct para Noctalia/Umbriel (binario)"
+arch=('x86_64')
+url="https://github.com/christiandavidfs/noct"
+license=('MIT')
+depends=('gcc-libs')
+provides=('noct')
+source=()
+sha256sums=()
+
+package() {
+  local src="${RAKIA_SRC:-$startdir/../..}"
+  if [[ ! -x "$src/target/release/noct" ]]; then
+    echo "Falta $src/target/release/noct; ejecuta cargo build --release antes." >&2
+    return 1
+  fi
+  install -Dm755 "$src/target/release/noct" "$pkgdir/usr/local/bin/noct"
+}

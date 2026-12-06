@@ -1,0 +1,35 @@
+# Maintainer: Noga Linux <https://github.com/christiandavidfs/noct>
+pkgname=rakia-branding
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Marca, fondos, Plymouth y tema GRUB de Noga/Rakia"
+arch=('any')
+url="https://github.com/christiandavidfs/noct"
+# Los frames de Plymouth derivan del tema spinner (GPL); la marca y los fondos
+# propios se distribuyen con el proyecto.
+license=('MIT' 'GPL-2.0-or-later')
+depends=('plymouth')
+optdepends=('grub: tema de GRUB')
+backup=('etc/plymouth/plymouthd.conf')
+source=()
+sha256sums=()
+
+package() {
+  local src="${RAKIA_SRC:-$startdir/../..}"
+  local airoot="$src/iso/profile/airootfs"
+
+  install -d "$pkgdir/usr/share/rakia/wallpapers"
+  cp -a "$airoot/usr/share/rakia/wallpapers/." "$pkgdir/usr/share/rakia/wallpapers/"
+
+  install -d "$pkgdir/usr/share/rakia/branding"
+  cp -a "$airoot/usr/share/rakia/branding/." "$pkgdir/usr/share/rakia/branding/"
+
+  install -d "$pkgdir/usr/share/plymouth/themes"
+  cp -a "$airoot/usr/share/plymouth/themes/rakia" "$pkgdir/usr/share/plymouth/themes/"
+
+  install -d "$pkgdir/usr/share/grub/themes"
+  cp -a "$airoot/usr/share/grub/themes/rakia" "$pkgdir/usr/share/grub/themes/"
+
+  install -Dm644 "$airoot/etc/plymouth/plymouthd.conf" \
+    "$pkgdir/etc/plymouth/plymouthd.conf"
+}

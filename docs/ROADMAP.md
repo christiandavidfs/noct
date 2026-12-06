@@ -84,6 +84,11 @@ impacto, no por dificultad.
 
 ## Fase 6 — Ingeniería y distribución
 
+- [x] **Repo `[rakia]`**: `rakia-tools`, `rakia-branding`, `rakia-config`,
+      `noct-bin` y `rakia-desktop`; la ISO instala los paquetes locales y deja los
+      archivos bajo pacman.
+- [ ] Publicar el repo en GitHub Pages, firmarlo y configurarlo en sistemas
+      instalados.
 - [ ] CI que construya la ISO en cada tag y haga **smoke test en QEMU**: arranque BIOS y
       UEFI, llegada al escritorio, instalación desatendida y arranque del sistema instalado.
 - [x] `shellcheck`, `clippy`, `cargo test` y `bash -n` en CI.
@@ -123,6 +128,17 @@ Marcar solo después de verificarlas en una VM con btrfs o en un disco secundari
       **Cambiar kernel** abre Noga Boot.
 - [ ] `pkexec` encuentra `/usr/local/bin/noga-system` en el sistema instalado,
       no solo en el host de desarrollo.
+
+### Repositorio y paquetes
+
+- [ ] `packaging/build.sh` genera los cinco paquetes y `rakia.db` en un host
+      limpio (sin depender de `RAKIA_SRC`).
+- [ ] Calamares instala `rakia-desktop` desde `/usr/share/rakia/repo` y los
+      archivos quedan bajo pacman (`pacman -Qo /usr/local/bin/noga-system`).
+- [ ] `pacman -Syu` actualiza `rakia-tools`/`rakia-branding` sin tocar
+      configuraciones de usuario.
+- [ ] El repo remoto de GitHub Pages responde y `pacman -Sy` lo ve.
+- [ ] Firmar paquetes y repo, importar la clave y cambiar `TrustAll`.
 
 ### Apariencia y arranque
 

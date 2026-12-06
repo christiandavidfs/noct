@@ -4,4 +4,8 @@
 .DS_Store
 /noct-theme.json
 /build
+/packaging/repo
+/packaging/*/pkg
+/packaging/*/src
+/packaging/*/*.pkg.tar.zst
 /iso/profile/airootfs/usr/local/bin/noct

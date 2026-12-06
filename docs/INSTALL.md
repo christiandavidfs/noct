@@ -446,6 +446,45 @@ sudo mkinitcpio -P
 To remove the GRUB theme, delete `GRUB_THEME` and `GRUB_FONT` from
 `/etc/default/grub` and run `sudo grub-mkconfig -o /boot/grub/grub.cfg`.
 
+### Rakia repository
+
+The ISO installs Rakia's local packages and leaves their files under pacman
+ownership. To receive updates on an installed system, add the repository to
+`/etc/pacman.conf`:
+
+```ini
+[rakia]
+SigLevel = Optional TrustAll
+Server = https://christiandavidfs.github.io/noct/repo/$arch
+```
+
+```bash
+sudo pacman -Sy
+sudo pacman -S rakia-desktop
+```
+
+While the repository is not published, you can test it locally:
+
+```bash
+cd ~/repos/noct
+./packaging/build.sh
+printf '[rakia-local]\nSigLevel = Optional TrustAll\nServer = file://%s/packaging/repo/$arch\n' "$PWD" | sudo tee -a /etc/pacman.conf
+sudo pacman -Sy
+sudo pacman -S rakia-desktop
+```
+
+The repository is not signed yet: `TrustAll` is temporary. Once the key is
+published, switch to `SigLevel = Required DatabaseOptional` and import the key
+with `pacman-key`.
+
+Packages:
+
+- `rakia-tools`: CLI, Noctalia plugins, keybinds and system units.
+- `rakia-branding`: wallpapers, Plymouth and GRUB theme.
+- `rakia-config`: skel configuration, GTK and Fontconfig.
+- `noct-bin`: the `noct` CLI.
+- `rakia-desktop`: metapackage depending on the above.
+
 ### Umbriel cheatsheet
 
 The keybind overlay is disabled at startup to keep the desktop clean

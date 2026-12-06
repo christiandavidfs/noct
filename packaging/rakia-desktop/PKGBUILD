@@ -1,0 +1,21 @@
+# Maintainer: Noga Linux <https://github.com/christiandavidfs/noct>
+pkgname=rakia-desktop
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Metapaquete del escritorio Rakia (Umbriel + Noctalia + Noct)"
+arch=('any')
+url="https://github.com/christiandavidfs/noct"
+license=('MIT')
+depends=('noct-bin' 'rakia-tools' 'rakia-branding' 'rakia-config')
+optdepends=(
+  'noctalia: shell de Rakia'
+  'umbriel: compositor de Rakia'
+  'quickshell: HUD Alt+Tab'
+  'grim: capturas'
+)
+source=()
+sha256sums=()
+
+package() {
+  install -d "$pkgdir/usr/share/rakia"
+}

@@ -448,6 +448,45 @@ sudo mkinitcpio -P
 Para quitar el tema de GRUB, borra `GRUB_THEME` y `GRUB_FONT` de
 `/etc/default/grub` y ejecuta `sudo grub-mkconfig -o /boot/grub/grub.cfg`.
 
+### Repositorio de Rakia
+
+La ISO instala los paquetes locales de Rakia y deja sus archivos bajo pacman.
+Para recibir actualizaciones en un sistema ya instalado, añade el repositorio a
+`/etc/pacman.conf`:
+
+```ini
+[rakia]
+SigLevel = Optional TrustAll
+Server = https://christiandavidfs.github.io/noct/repo/$arch
+```
+
+```bash
+sudo pacman -Sy
+sudo pacman -S rakia-desktop
+```
+
+Mientras el repositorio no esté publicado, se puede probar en local:
+
+```bash
+cd ~/repos/noct
+./packaging/build.sh
+printf '[rakia-local]\nSigLevel = Optional TrustAll\nServer = file://%s/packaging/repo/$arch\n' "$PWD" | sudo tee -a /etc/pacman.conf
+sudo pacman -Sy
+sudo pacman -S rakia-desktop
+```
+
+El repositorio todavía no está firmado: `TrustAll` es temporal. Cuando se
+publique la clave habrá que pasar a `SigLevel = Required DatabaseOptional` e
+importar la clave con `pacman-key`.
+
+Paquetes:
+
+- `rakia-tools`: CLI, plugins de Noctalia, atajos y unidades de sistema.
+- `rakia-branding`: fondos, Plymouth y tema de GRUB.
+- `rakia-config`: configuración de skel, GTK y Fontconfig.
+- `noct-bin`: CLI `noct`.
+- `rakia-desktop`: metapaquete que depende de los anteriores.
+
 ### Cheatsheet de Umbriel
 
 El overlay de atajos está desactivado al arrancar para no tapar el escritorio

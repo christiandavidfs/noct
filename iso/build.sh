@@ -139,6 +139,19 @@ if [[ -d "$REPO_DIR/docs/images" ]]; then
   cp -a -- "$REPO_DIR/docs/images/." "$STAGE/airootfs/usr/share/doc/noga/docs/images/"
 fi
 
+# Repositorio pacman local de Rakia. Si packaging/build.sh se ejecutó antes,
+# la ISO lo lleva y Calamares instala rakia-desktop, registrando los archivos.
+RAKIA_REPO="$REPO_DIR/packaging/repo/x86_64"
+if compgen -G "$RAKIA_REPO/*.pkg.tar.zst" >/dev/null; then
+  install -d -- "$STAGE/airootfs/usr/share/rakia/repo/x86_64"
+  cp -a -- "$RAKIA_REPO/." "$STAGE/airootfs/usr/share/rakia/repo/x86_64/"
+  chown -R 0:0 "$STAGE/airootfs/usr/share/rakia/repo"
+  printf 'Incluido el repo [rakia] en la ISO.\n'
+else
+  printf 'Aviso: no hay paquetes [rakia]; ejecuta packaging/build.sh antes de construir la ISO.\n'
+  printf 'El sistema instalado seguirá usando los archivos copiados, sin seguimiento de pacman.\n'
+fi
+
 if [[ "$VARIANT" == nvidia ]]; then
   sed -i 's|^iso_name=.*|iso_name="noga-nvidia"|' "$STAGE/profiledef.sh"
   sed -i "s|^iso_label=.*|iso_label=\"NOGA_NV_$(date +%Y%m)\"|" "$STAGE/profiledef.sh"

@@ -49,7 +49,7 @@ jobs:
 
       - name: Shell syntax
         run: |
-          for script in install.sh iso/build.sh \
+          for script in install.sh iso/build.sh iso/test-qemu.sh packaging/build.sh \
             iso/profile/airootfs/usr/local/bin/* \
             iso/profile/airootfs/root/customize_airootfs.sh; do
             head -n1 "$script" | grep -qE '(^#!.*(bash|/sh))' || continue
@@ -111,7 +111,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq shellcheck
-          for script in install.sh iso/build.sh \
+          for script in install.sh iso/build.sh iso/test-qemu.sh packaging/build.sh \
             iso/profile/airootfs/usr/local/bin/* \
             iso/profile/airootfs/root/customize_airootfs.sh; do
             head -n1 "$script" | grep -qE '(^#!.*(bash|/sh))' || continue

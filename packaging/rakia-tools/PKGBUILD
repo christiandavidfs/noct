@@ -1,0 +1,85 @@
+# Maintainer: Noga Linux <https://github.com/christiandavidfs/noct>
+pkgname=rakia-tools
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Herramientas y plugins de Rakia para Noga Linux"
+arch=('any')
+url="https://github.com/christiandavidfs/noct"
+license=('MIT')
+depends=('python' 'snapper' 'pacman-contrib' 'pciutils' 'zenity' 'udiskie')
+optdepends=(
+  'noct-bin: compatibilidad y CLI noct'
+  'quickshell: HUD Alt+Tab de Rakia'
+  'grim: capturas para el HUD'
+  'grub: editor de kernel en GRUB'
+  'ufw: estado del cortafuegos'
+)
+source=()
+sha256sums=()
+
+package() {
+  local src="${RAKIA_SRC:-$startdir/../..}"
+  local bin="$src/iso/profile/airootfs/usr/local/bin"
+  local skel="$src/iso/profile/airootfs/etc/skel"
+  local units="$src/iso/profile/airootfs/etc/systemd"
+
+  install -Dm755 "$bin/noga-boot" "$pkgdir/usr/local/bin/noga-boot"
+  install -Dm755 "$bin/noga-system" "$pkgdir/usr/local/bin/noga-system"
+  install -Dm755 "$bin/noga-welcome" "$pkgdir/usr/local/bin/noga-welcome"
+  install -Dm755 "$bin/noga-repos" "$pkgdir/usr/local/bin/noga-repos"
+  install -Dm755 "$bin/rakia-compat" "$pkgdir/usr/local/bin/rakia-compat"
+  install -Dm755 "$bin/rakia-lid" "$pkgdir/usr/local/bin/rakia-lid"
+  install -Dm755 "$bin/rakia-switcher" "$pkgdir/usr/local/bin/rakia-switcher"
+
+  install -Dm644 "$src/iso/profile/airootfs/usr/share/rakia/switcher/shell.qml" \
+    "$pkgdir/usr/share/rakia/switcher/shell.qml"
+
+  install -d "$pkgdir/usr/share/rakia/noctalia/plugins"
+  cp -a "$skel/.local/share/noctalia/plugins/rakia-boot" \
+        "$skel/.local/share/noctalia/plugins/rakia-system" \
+        "$skel/.local/share/noctalia/plugins/rakia-snapshots" \
+        "$pkgdir/usr/share/rakia/noctalia/plugins/"
+
+  install -Dm644 "$src/iso/profile/airootfs/usr/share/applications/rakia-boot.desktop" \
+    "$pkgdir/usr/share/applications/rakia-boot.desktop"
+  install -Dm644 "$src/iso/profile/airootfs/usr/share/applications/rakia-system.desktop" \
+    "$pkgdir/usr/share/applications/rakia-system.desktop"
+  install -Dm644 "$src/iso/profile/airootfs/usr/share/applications/rakia-snapshots.desktop" \
+    "$pkgdir/usr/share/applications/rakia-snapshots.desktop"
+  install -Dm644 "$src/iso/profile/airootfs/usr/share/applications/noga-welcome.desktop" \
+    "$pkgdir/usr/share/applications/noga-welcome.desktop"
+
+  install -Dm644 "$units/system/noga-snapshots-cache.service" \
+    "$pkgdir/etc/systemd/system/noga-snapshots-cache.service"
+  install -Dm644 "$units/system/noga-snapshots-cache.timer" \
+    "$pkgdir/etc/systemd/system/noga-snapshots-cache.timer"
+  install -d "$pkgdir/etc/systemd/system/timers.target.wants"
+  ln -s /etc/systemd/system/noga-snapshots-cache.timer \
+    "$pkgdir/etc/systemd/system/timers.target.wants/noga-snapshots-cache.timer"
+
+  install -Dm644 "$units/system/noga-repos.service" \
+    "$pkgdir/etc/systemd/system/noga-repos.service"
+  install -Dm644 "$units/system/noga-repos.timer" \
+    "$pkgdir/etc/systemd/system/noga-repos.timer"
+  ln -s /etc/systemd/system/noga-repos.timer \
+    "$pkgdir/etc/systemd/system/timers.target.wants/noga-repos.timer"
+
+  install -Dm644 "$units/user/rakia-compat.service" \
+    "$pkgdir/etc/systemd/user/rakia-compat.service"
+  install -Dm644 "$units/user/rakia-compat.path" \
+    "$pkgdir/etc/systemd/user/rakia-compat.path"
+  install -Dm644 "$units/user/rakia-compat.timer" \
+    "$pkgdir/etc/systemd/user/rakia-compat.timer"
+  install -Dm644 "$units/user/rakia-udiskie.service" \
+    "$pkgdir/etc/systemd/user/rakia-udiskie.service"
+  install -d "$pkgdir/etc/systemd/user/default.target.wants"
+  install -d "$pkgdir/etc/systemd/user/timers.target.wants"
+  ln -s /etc/systemd/user/rakia-compat.service \
+    "$pkgdir/etc/systemd/user/default.target.wants/rakia-compat.service"
+  ln -s /etc/systemd/user/rakia-compat.path \
+    "$pkgdir/etc/systemd/user/default.target.wants/rakia-compat.path"
+  ln -s /etc/systemd/user/rakia-compat.timer \
+    "$pkgdir/etc/systemd/user/timers.target.wants/rakia-compat.timer"
+  ln -s /etc/systemd/user/rakia-udiskie.service \
+    "$pkgdir/etc/systemd/user/default.target.wants/rakia-udiskie.service"
+}

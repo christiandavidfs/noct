@@ -1,0 +1,35 @@
+# Maintainer: Noga Linux <https://github.com/christiandavidfs/noct>
+pkgname=rakia-config
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Configuración por defecto de Rakia: Umbriel, Noctalia, GTK y fuentes"
+arch=('any')
+url="https://github.com/christiandavidfs/noct"
+license=('MIT')
+depends=('inter-font' 'noto-fonts' 'papirus-icon-theme' 'adwaita-cursors' 'sound-theme-freedesktop')
+source=()
+sha256sums=()
+
+package() {
+  local src="${RAKIA_SRC:-$startdir/../..}"
+  local airoot="$src/iso/profile/airootfs"
+  local skel="$airoot/etc/skel"
+
+  install -d "$pkgdir/etc/skel/.config"
+  cp -a "$skel/.config/gtk-3.0" "$pkgdir/etc/skel/.config/"
+  cp -a "$skel/.config/gtk-4.0" "$pkgdir/etc/skel/.config/"
+  cp -a "$skel/.config/noctalia" "$pkgdir/etc/skel/.config/"
+  cp -a "$skel/.config/umbriel" "$pkgdir/etc/skel/.config/"
+  cp -a "$skel/.config/niri" "$pkgdir/etc/skel/.config/"
+  cp -a "$skel/.config/udiskie" "$pkgdir/etc/skel/.config/"
+
+  install -d "$pkgdir/etc/skel/.local/state/noctalia"
+  cp -a "$skel/.local/state/noctalia/." "$pkgdir/etc/skel/.local/state/noctalia/"
+
+  install -d "$pkgdir/etc/skel/.local/share/noctalia/plugins"
+  cp -a "$skel/.local/share/noctalia/plugins/." \
+    "$pkgdir/etc/skel/.local/share/noctalia/plugins/"
+
+  install -Dm644 "$airoot/etc/fonts/conf.d/60-rakia.conf" \
+    "$pkgdir/etc/fonts/conf.d/60-rakia.conf"
+}

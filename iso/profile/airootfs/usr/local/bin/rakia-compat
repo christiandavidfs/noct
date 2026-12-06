@@ -3,6 +3,16 @@
 # tras una actualización de Umbriel o Noctalia. Nunca toca valores válidos.
 # Detalle en ~/.local/state/noct/compat.json y compat.log.
 # Sale siempre con 0: un fallo aquí no debe marcar la sesión como degradada.
+
+# Sincroniza los plugins empaquetados en /usr/share con la copia del usuario.
+# -u evita pisar ediciones locales más recientes.
+plugin_src=/usr/share/rakia/noctalia/plugins
+plugin_dst="${XDG_DATA_HOME:-$HOME/.local/share}/noctalia/plugins"
+if [ -d "$plugin_src" ]; then
+  mkdir -p "$plugin_dst" 2>/dev/null || true
+  cp -au "$plugin_src/." "$plugin_dst/" 2>/dev/null || true
+fi
+
 command -v noct >/dev/null 2>&1 || exit 0
 noct compat --apply --quiet >/dev/null 2>&1 || true
 exit 0
