@@ -41,6 +41,10 @@ chmod 0440 /etc/sudoers.d/10-noga-live
 # ananicy no tiene sentido en el live; en el sistema instalado sí.
 ln -sf /dev/null /etc/systemd/system/ananicy-cpp.service
 
+# El live usa tty2. Enmascarar tty1 después de instalar systemd evita que su
+# scriptlet post_install falle al intentar habilitarlo.
+ln -sfn /dev/null /etc/systemd/system/getty@tty1.service
+
 # Fondo por defecto de Noga (sin el búho de Noctalia).
 if [ -f /usr/share/rakia/wallpapers/noctalia-wallpaper.png ]; then
   install -Dm644 /usr/share/rakia/wallpapers/noctalia-wallpaper.png \

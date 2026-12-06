@@ -19,6 +19,9 @@ linux-firmware-other
 
 # Boot / ISO
 syslinux
+memtest86+
+memtest86+-efi
+edk2-shell
 mkinitcpio
 mkinitcpio-archiso
 plymouth
