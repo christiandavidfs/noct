@@ -242,6 +242,7 @@ Estado actual:
 - el conmutador de ventanas Alt+Tab (Quickshell) lista todas las ventanas de todos los
   monitores y workspaces;
 - **Noga Boot** (`noga-boot`, `Mod+Shift+B` o el lanzador) elige el kernel por defecto de GRUB/systemd-boot, con backup y rollback;
+- **Noga System** (`noga-system`, `Mod+Shift+I` o el lanzador) reúne actualizaciones, kernel, GPU, disco, servicios, firewall y Secure Boot, avisa del reinicio pendiente y abre la actualización;
 - una capa de compatibilidad valida y repara la configuración tras actualizar Umbriel/Noctalia;
 - herramientas de CachyOS incluidas: `cachy-update`, `cachyos-packageinstaller` y `cachyos-kernel-manager`;
 - Brave, Thunar y mousepad incluidos, y pacman ya conoce los repositorios de CachyOS;

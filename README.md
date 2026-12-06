@@ -242,6 +242,7 @@ Current status:
 - the Alt+Tab window switcher (Quickshell, included in the ISO) lists every window of every monitor and workspace;
 - the five Rakia wallpapers appear in the Noctalia wallpaper picker;
 - **Noga Boot** (`noga-boot`, `Mod+Shift+B` or the launcher) chooses the default kernel for GRUB/systemd-boot, with backup and rollback;
+- **Noga System** (`noga-system`, `Mod+Shift+I` or the launcher) gathers updates, kernel, GPU, disk, services, firewall and Secure Boot, warns about a pending restart and opens the update;
 - a compatibility layer validates and repairs the desktop configuration after Umbriel/Noctalia updates;
 - CachyOS tools included: `cachy-update`, `cachyos-packageinstaller` and `cachyos-kernel-manager`;
 - Brave, Thunar and mousepad included, and pacman already knows the CachyOS repositories;

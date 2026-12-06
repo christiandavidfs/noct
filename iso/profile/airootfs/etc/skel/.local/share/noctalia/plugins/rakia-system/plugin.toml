@@ -1,0 +1,21 @@
+id = "rakia/system"
+name = "Rakia System"
+version = "0.1.0"
+plugin_api = 50
+author = "rakia"
+license = "MIT"
+icon = "activity"
+description = "Estado del sistema, actualizaciones y reinicio pendiente en un panel."
+tags = ["system", "updates", "utility"]
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 520
+height = 860
+placement = "floating"
+position = "center"
+
+[[shortcut]]
+id = "system"
+entry = "shortcut.luau"

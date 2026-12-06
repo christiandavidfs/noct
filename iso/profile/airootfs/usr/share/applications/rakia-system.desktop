@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Sistema de Noga
+Name[en]=Noga System
+Comment=Estado, actualizaciones y reinicio pendiente
+Comment[en]=Status, updates and pending restart
+Exec=noctalia msg panel-open rakia/system:panel
+Icon=preferences-system
+Terminal=false
+Categories=System;Settings;
+Keywords=system;sistema;updates;actualizaciones;kernel;reinicio;

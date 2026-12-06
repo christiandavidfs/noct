@@ -1,0 +1,625 @@
+#!/usr/bin/env python3
+"""Noga System: estado del sistema para el panel Rakia.
+
+Reúne en un solo JSON lo que el panel de sistema necesita: versión, kernel en
+ejecución y por defecto, actualizaciones pendientes, último upgrade, reinicio
+pendiente, memoria, disco, GPU, servicios fallidos, firewall y Secure Boot.
+
+No modifica nada. Las actualizaciones se comprueban con `checkupdates` y se
+guardan en caché; el resto se lee de /proc, /sys y systemd.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+PACLOG = Path("/var/log/pacman.log")
+MODULES = Path("/usr/lib/modules")
+CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache")) / "noga-system"
+CACHE_FILE = CACHE_DIR / "updates.json"
+CACHE_TTL = 600
+SNAPSHOT_RE = re.compile(r"==> root: (\d+)")
+UPGRADE_RE = re.compile(r"^\[[^\]]+\] \[ALPM\] (?:upgraded|installed|reinstalled|downgraded|removed) ")
+
+
+def run(args: list[str], timeout: int = 10) -> subprocess.CompletedProcess[str] | None:
+    try:
+        return subprocess.run(args, text=True, capture_output=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def read(path: Path, limit: int | None = None) -> str:
+    try:
+        with path.open("r", errors="replace") as handle:
+            return handle.read() if limit is None else handle.read(limit)
+    except OSError:
+        return ""
+
+
+def os_release() -> dict:
+    data = {}
+    for line in read(Path("/etc/os-release")).splitlines():
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        data[key] = value.strip().strip('"')
+    return {
+        "id": data.get("ID"),
+        "name": data.get("NAME"),
+        "pretty": data.get("PRETTY_NAME") or data.get("NAME"),
+        "version": data.get("VERSION_ID") or data.get("BUILD_ID"),
+    }
+
+
+def human_duration(seconds: float) -> str:
+    seconds = int(seconds)
+    days, rest = divmod(seconds, 86400)
+    hours, rest = divmod(rest, 3600)
+    minutes, _ = divmod(rest, 60)
+    parts = []
+    if days:
+        parts.append(f"{days}d")
+    if hours:
+        parts.append(f"{hours}h")
+    parts.append(f"{minutes}m")
+    return " ".join(parts)
+
+
+def uptime_seconds() -> float | None:
+    try:
+        return float(read(Path("/proc/uptime")).split()[0])
+    except (IndexError, ValueError):
+        return None
+
+
+def boot_time() -> int | None:
+    for line in read(Path("/proc/stat")).splitlines():
+        if line.startswith("btime "):
+            try:
+                return int(line.split()[1])
+            except (IndexError, ValueError):
+                return None
+    return None
+
+
+def running_pkgbase() -> str | None:
+    return read(MODULES / os.uname().release / "pkgbase").strip() or None
+
+
+def newest_module_for(pkgbase: str | None) -> str | None:
+    if not pkgbase:
+        return None
+    best: tuple[float, str] | None = None
+    try:
+        directories = list(MODULES.glob("*"))
+    except OSError:
+        return None
+    for directory in directories:
+        if read(directory / "pkgbase").strip() != pkgbase:
+            continue
+        try:
+            stamp = directory.stat().st_mtime
+        except OSError:
+            continue
+        if best is None or stamp > best[0]:
+            best = (stamp, directory.name)
+    return best[1] if best else None
+
+
+def boot_state() -> dict | None:
+    exe = shutil.which("noga-boot") or "/usr/local/bin/noga-boot"
+    if not Path(exe).is_file():
+        return None
+    result = run([exe, "--json", "status"], timeout=8)
+    if result is None or result.returncode != 0:
+        return None
+    try:
+        return json.loads(result.stdout)
+    except json.JSONDecodeError:
+        return None
+
+
+def mtime(path: str) -> float | None:
+    try:
+        return Path(path).stat().st_mtime
+    except OSError:
+        return None
+
+
+def reboot_reasons(booted: int | None) -> list[str]:
+    reasons: list[str] = []
+    pkgbase = running_pkgbase()
+    newest = newest_module_for(pkgbase)
+    if newest and newest != os.uname().release:
+        reasons.append("kernel")
+    if booted:
+        for key, path in (
+            ("glibc", "/usr/lib/libc.so.6"),
+            ("systemd", "/usr/lib/systemd/systemd"),
+        ):
+            stamp = mtime(path)
+            if stamp and stamp > booted:
+                reasons.append(key)
+        for path in ("/boot/intel-ucode.img", "/boot/amd-ucode.img"):
+            stamp = mtime(path)
+            if stamp and stamp > booted:
+                reasons.append("microcode")
+                break
+    return reasons
+
+
+def kernel_info() -> dict:
+    state = boot_state()
+    running = os.uname().release
+    pkgbase = running_pkgbase()
+    newest = newest_module_for(pkgbase)
+    default = state.get("default") if state else None
+    default_version = None
+    default_running = False
+    if state:
+        for kernel in state.get("kernels", []):
+            if kernel.get("id") == default:
+                default_version = kernel.get("version")
+            if kernel.get("default") and kernel.get("running"):
+                default_running = True
+    return {
+        "running": running,
+        "running_pkg": pkgbase,
+        "default": default,
+        "default_version": default_version,
+        "default_is_running": default_running,
+        "bootloader": state.get("bootloader") if state else None,
+        "installed": len(state.get("kernels", [])) if state else None,
+        "pending_update": newest if newest and newest != running else None,
+    }
+
+
+def failed_units() -> list[dict]:
+    result = run(["systemctl", "--failed", "--output=json", "--no-pager"], timeout=6)
+    if result is not None and result.returncode == 0 and result.stdout.strip():
+        try:
+            units = json.loads(result.stdout)
+            return [
+                {"unit": unit.get("unit"), "description": unit.get("description")}
+                for unit in units
+                if unit.get("unit")
+            ]
+        except json.JSONDecodeError:
+            pass
+    units = []
+    result = run(["systemctl", "--failed", "--no-legend", "--plain", "--no-pager"], timeout=6)
+    if result is not None and result.returncode == 0:
+        for line in result.stdout.splitlines():
+            fields = line.split(None, 4)
+            if len(fields) >= 2:
+                units.append({"unit": fields[0], "description": fields[-1]})
+    return units
+
+
+def memory_info() -> dict | None:
+    values = {}
+    for line in read(Path("/proc/meminfo")).splitlines():
+        key, _, rest = line.partition(":")
+        try:
+            values[key] = int(rest.split()[0]) * 1024
+        except (IndexError, ValueError):
+            continue
+    total = values.get("MemTotal")
+    available = values.get("MemAvailable")
+    if not total or available is None:
+        return None
+    used = total - available
+    return {"total": total, "available": available, "used": used, "fraction": used / total}
+
+
+def disk_info() -> dict | None:
+    try:
+        stat = os.statvfs("/")
+    except OSError:
+        return None
+    total = stat.f_blocks * stat.f_frsize
+    free = stat.f_bavail * stat.f_frsize
+    used = total - free
+    if not total:
+        return None
+    return {"total": total, "free": free, "used": used, "fraction": used / total, "mount": "/"}
+
+
+def load_average() -> list[float]:
+    fields = read(Path("/proc/loadavg")).split()
+    values = []
+    for field in fields[:3]:
+        try:
+            values.append(float(field))
+        except ValueError:
+            values.append(0.0)
+    return values
+
+
+PCI_ID_RE = re.compile(r"\s*\[[0-9a-fA-F]{4}:[0-9a-fA-F]{4}\](?:\s*\(rev [0-9a-fA-F]+\))?\s*$")
+GPU_RE = re.compile(r"(VGA compatible controller|3D controller|Display controller)")
+
+
+def gpus() -> list[dict]:
+    result = run(["lspci", "-nnk"], timeout=8)
+    found: list[dict] = []
+    if result is not None and result.returncode == 0:
+        current: dict | None = None
+        for line in result.stdout.splitlines():
+            if line and not line[0].isspace():
+                if current is not None:
+                    found.append(current)
+                    current = None
+                if GPU_RE.search(line):
+                    name = line.split(": ", 1)[1] if ": " in line else line
+                    name = PCI_ID_RE.sub("", name).strip()
+                    current = {"name": name, "driver": None}
+            elif current is not None:
+                match = re.match(r"\s+Kernel driver in use:\s*(\S+)", line)
+                if match:
+                    current["driver"] = match.group(1)
+        if current is not None:
+            found.append(current)
+    if not found:
+        for uevent in sorted(Path("/sys/class/drm").glob("card[0-9]*/device/uevent")):
+            driver = None
+            pci = None
+            for line in read(uevent).splitlines():
+                if line.startswith("DRIVER="):
+                    driver = line.split("=", 1)[1]
+                elif line.startswith("PCI_ID="):
+                    pci = line.split("=", 1)[1]
+            name = f"GPU {pci}" if pci else "GPU"
+            found.append({"name": name, "driver": driver})
+    if len(found) > 1:
+        found.insert(0, {"name": f"{len(found)} GPU", "driver": None, "summary": True})
+    return found[:5]
+
+
+def secure_boot() -> dict:
+    firmware = "uefi" if Path("/sys/firmware/efi").is_dir() else "bios"
+    if firmware != "uefi":
+        return {"firmware": firmware, "state": "unsupported"}
+    for path in Path("/sys/firmware/efi/efivars").glob("SecureBoot-*"):
+        try:
+            raw = path.read_bytes()
+        except OSError:
+            return {"firmware": firmware, "state": "unknown"}
+        if len(raw) > 4:
+            return {"firmware": firmware, "state": "enabled" if raw[4] else "disabled"}
+    return {"firmware": firmware, "state": "unknown"}
+
+
+def service_active(unit: str) -> bool:
+    result = run(["systemctl", "is-active", unit], timeout=5)
+    return bool(result is not None and result.stdout.strip() == "active")
+
+
+def firewall() -> dict:
+    if shutil.which("ufw"):
+        enabled = False
+        for line in read(Path("/etc/ufw/ufw.conf")).splitlines():
+            if line.strip().upper() == "ENABLED=YES":
+                enabled = True
+                break
+        state = "active" if service_active("ufw") or enabled else "inactive"
+        return {"name": "ufw", "state": state}
+    if shutil.which("firewall-cmd"):
+        state = "active" if service_active("firewalld") else "inactive"
+        return {"name": "firewalld", "state": state}
+    return {"name": None, "state": "unknown"}
+
+
+def tail_lines(path: Path, limit: int = 1_500_000) -> list[str]:
+    try:
+        with path.open("rb") as handle:
+            handle.seek(0, os.SEEK_END)
+            size = handle.tell()
+            handle.seek(max(0, size - limit))
+            data = handle.read().decode("utf-8", "replace")
+    except OSError:
+        return []
+    lines = data.splitlines()
+    if size > limit and lines:
+        lines = lines[1:]
+    return lines
+
+
+def last_update() -> dict | None:
+    lines = tail_lines(PACLOG)
+    if not lines:
+        return None
+    stamp_re = re.compile(r"^\[([^\]]+)\] \[ALPM\] transaction completed")
+    started_re = re.compile(r"^\[([^\]]+)\] \[ALPM\] transaction started")
+    started = False
+    counted = 0
+    last: dict | None = None
+    snapshot = None
+    for line in lines:
+        if started_re.search(line):
+            started = True
+            counted = 0
+        elif started and UPGRADE_RE.search(line):
+            counted += 1
+        else:
+            match = stamp_re.search(line)
+            if match:
+                last = {"when": parse_timestamp(match.group(1)), "packages": counted}
+                started = False
+        match = SNAPSHOT_RE.search(line)
+        if match:
+            snapshot = int(match.group(1))
+    if last is None:
+        return None
+    if not last.get("when"):
+        last.pop("when", None)
+    last["snapshot"] = snapshot
+    return last
+
+
+def parse_timestamp(value: str) -> int | None:
+    for fmt in ("%Y-%m-%dT%H:%M:%S%z", "%Y-%m-%dT%H:%M:%S"):
+        try:
+            return int(datetime.strptime(value, fmt).timestamp())
+        except ValueError:
+            continue
+    return None
+
+
+def parse_update_line(line: str) -> dict | None:
+    match = re.match(r"^(\S+)\s+(\S+)\s+->\s+(\S+)\s*$", line)
+    if not match:
+        return None
+    return {"name": match.group(1), "from": match.group(2), "to": match.group(3)}
+
+
+def read_cache() -> dict | None:
+    try:
+        data = json.loads(CACHE_FILE.read_text())
+    except (OSError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def write_cache(data: dict) -> None:
+    try:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = CACHE_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data) + "\n")
+        os.replace(tmp, CACHE_FILE)
+    except OSError:
+        pass
+
+
+def cached_updates() -> dict | None:
+    data = read_cache()
+    if data is None:
+        return None
+    data = dict(data)
+    data["cached"] = True
+    try:
+        data["age"] = max(0, int(time.time() - int(data.get("checked") or 0)))
+    except (TypeError, ValueError):
+        data["age"] = None
+    return data
+
+
+def check_updates(force: bool) -> dict:
+    if not force:
+        data = cached_updates()
+        if data is not None and (data.get("age") or 10**9) < CACHE_TTL:
+            return data
+
+    checked = int(time.time())
+    tool = shutil.which("checkupdates")
+    args = [tool] if tool else ["pacman", "-Qu"]
+    result = run(args, timeout=150)
+    if result is None:
+        return {"count": None, "packages": [], "checked": None, "cached": False, "error": "timeout"}
+
+    output = result.stdout.strip()
+    if not output:
+        detail = (result.stderr or "").strip().splitlines()
+        if detail:
+            return {
+                "count": None,
+                "packages": [],
+                "checked": None,
+                "cached": False,
+                "error": detail[-1][:240],
+            }
+        if result.returncode not in (0, 1, 2):
+            return {
+                "count": None,
+                "packages": [],
+                "checked": None,
+                "cached": False,
+                "error": f"exit {result.returncode}",
+            }
+
+    packages = []
+    for line in output.splitlines():
+        parsed = parse_update_line(line)
+        if parsed:
+            packages.append(parsed)
+    data = {
+        "count": len(packages),
+        "packages": packages[:500],
+        "checked": checked,
+        "cached": False,
+        "tool": "checkupdates" if tool else "pacman",
+    }
+    write_cache(data)
+    return data
+
+
+def snapshots_status() -> dict:
+    if os.geteuid() != 0:
+        print("noga-system: `snapshots` necesita root; usa `pkexec noga-system snapshots`", file=sys.stderr)
+        raise SystemExit(1)
+    result = run(["snapper", "--jsonout", "list"], timeout=20)
+    items: list[dict] = []
+    if result is not None and result.returncode == 0 and result.stdout.strip():
+        try:
+            raw = json.loads(result.stdout)
+            for row in raw if isinstance(raw, list) else raw.get("snapshots", []):
+                items.append({
+                    "number": row.get("number"),
+                    "date": row.get("date"),
+                    "type": row.get("type"),
+                    "description": row.get("description"),
+                    "config": row.get("config") or "root",
+                })
+        except (json.JSONDecodeError, AttributeError):
+            items = []
+    if not items:
+        result = run(["snapper", "--csvout", "--no-headers", "list"], timeout=20)
+        if result is None or result.returncode != 0:
+            detail = (result.stderr or "").strip() if result else "snapper no disponible"
+            raise SystemExit(f"noga-system: {detail or 'no se pudo leer snapper'}")
+        import csv
+
+        for row in csv.reader(result.stdout.splitlines()):
+            if len(row) < 4:
+                continue
+            try:
+                number = int(row[2])
+            except ValueError:
+                continue
+            items.append({
+                "number": number,
+                "date": row[5] if len(row) > 5 else None,
+                "type": row[3] if len(row) > 3 else None,
+                "description": row[6] if len(row) > 6 else None,
+                "config": row[0],
+            })
+    items.sort(key=lambda item: item.get("number") or 0)
+    return {
+        "count": len(items),
+        "latest": items[-1] if items else None,
+        "snapshots": items[-20:],
+    }
+
+
+def status() -> dict:
+    booted = boot_time()
+    reasons = reboot_reasons(booted)
+    return {
+        "os": os_release(),
+        "host": {
+            "hostname": os.uname().nodename,
+            "uptime": uptime_seconds(),
+        },
+        "kernel": kernel_info(),
+        "reboot": {
+            "needed": bool(reasons),
+            "reasons": reasons,
+        },
+        "updates": cached_updates(),
+        "last_update": last_update(),
+        "system": {
+            "failed": failed_units(),
+            "memory": memory_info(),
+            "disk": disk_info(),
+            "load": load_average(),
+        },
+        "gpu": gpus(),
+        "security": {
+            "firewall": firewall(),
+            "secure_boot": secure_boot(),
+        },
+    }
+
+
+def human(data: dict) -> None:
+    os_info = data["os"]
+    host = data["host"]
+    kernel = data["kernel"]
+    print(f"{os_info.get('pretty') or 'Linux'} · {host.get('hostname')}")
+    print(f"Uptime: {human_duration(host.get('uptime') or 0)}")
+    print(f"Kernel en ejecución: {kernel.get('running')}")
+    print(f"Kernel por defecto: {kernel.get('default') or 'desconocido'}")
+    if not kernel.get("default_is_running"):
+        print("  Aviso: el próximo arranque usará un kernel distinto.")
+    if data["reboot"]["needed"]:
+        print(f"Reinicio pendiente: {', '.join(data['reboot']['reasons'])}")
+    updates = data.get("updates")
+    if updates is None:
+        print("Actualizaciones: sin comprobar (noga-system updates)")
+    elif updates.get("error"):
+        print(f"Actualizaciones: error: {updates['error']}")
+    else:
+        print(f"Actualizaciones: {updates.get('count', 0)}")
+    last = data.get("last_update")
+    if last:
+        when = time.strftime("%Y-%m-%d %H:%M", time.localtime(last["when"])) if last.get("when") else "?"
+        print(f"Última actualización: {when} · {last.get('packages', 0)} paquetes")
+        if last.get("snapshot"):
+            print(f"Último snapshot (pacman): #{last['snapshot']}")
+    failed = data["system"]["failed"]
+    print(f"Servicios fallidos: {len(failed)}")
+    for unit in failed[:5]:
+        print(f"  {unit['unit']} — {unit.get('description') or ''}")
+    for gpu in data["gpu"]:
+        if gpu.get("summary"):
+            continue
+        print(f"GPU: {gpu['name']} (driver: {gpu.get('driver') or '?'})")
+    disk = data["system"]["disk"]
+    if disk:
+        print(f"Disco /: {disk['fraction'] * 100:.0f}% usado")
+    firewall = data["security"]["firewall"]
+    print(f"Firewall: {firewall.get('name') or '?'} ({firewall.get('state')})")
+    secure = data["security"]["secure_boot"]
+    print(f"Secure Boot: {secure.get('state')} ({secure.get('firmware')})")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="noga-system", description="Estado del sistema para Rakia")
+    parser.add_argument("--json", action="store_true", help="salida JSON")
+    sub = parser.add_subparsers(dest="command")
+    sub.add_parser("status", help="estado general (sin red)")
+    updates = sub.add_parser("updates", help="comprueba actualizaciones")
+    updates.add_argument("--force", action="store_true", help="ignora la caché")
+    sub.add_parser("snapshots", help="lista snapshots (necesita root)")
+    args = parser.parse_args()
+
+    command = args.command or "status"
+    if command == "status":
+        data = status()
+    elif command == "updates":
+        data = check_updates(args.force)
+    else:
+        data = snapshots_status()
+
+    if args.json:
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+    elif command == "status":
+        human(data)
+    elif command == "updates":
+        if data.get("error"):
+            print(f"Error: {data['error']}")
+        elif not data.get("count"):
+            print("Todo al día.")
+        else:
+            print(f"{data['count']} actualizaciones disponibles:")
+            for package in data["packages"]:
+                print(f"  {package['name']} {package['from']} -> {package['to']}")
+    else:
+        print(f"{data['count']} snapshots")
+        latest = data.get("latest")
+        if latest:
+            print(f"Último: #{latest.get('number')} · {latest.get('date') or ''} · {latest.get('description') or ''}")
+
+
+if __name__ == "__main__":
+    main()

@@ -356,6 +356,33 @@ sudo noga-boot rollback
 Limine is detected but not edited yet. If a kernel lacks its initramfs or module
 directory, the tool refuses to select it.
 
+### System panel
+
+`Mod+Shift+I` (or **Sistema de Noga** in the launcher) opens **Noga System**. It
+collects the status that usually takes several commands:
+
+- pending updates (`checkupdates`, cached for 10 minutes) and the last system
+  update, with the matching pacman snapshot;
+- running kernel and next-boot kernel, with a warning when they differ;
+- pending restart for kernel, glibc, systemd or microcode;
+- memory, disk, load, GPU and driver, failed services, firewall and Secure Boot.
+
+Actions: **Update** opens `cachy-update` in a terminal, **Restart now** (with
+confirmation) and **Change kernel** opens the boot editor. The panel changes
+nothing by itself: it reads status and launches the existing tools.
+
+```bash
+noga-system status
+noga-system updates
+noga-system --json status
+noga-system updates --force
+```
+
+`noga-system status` does not use the network. `noga-system updates` queries the
+repositories and stores the result in `~/.cache/noga-system`; `--force` ignores the
+cache. The full snapshot list needs root (`pkexec noga-system snapshots`), but the
+panel shows the number `snap-pac` writes to `/var/log/pacman.log`.
+
 ### Umbriel cheatsheet
 
 The keybind overlay is disabled at startup to keep the desktop clean

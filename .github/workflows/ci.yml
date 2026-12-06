@@ -52,12 +52,68 @@ jobs:
           for script in install.sh iso/build.sh \
             iso/profile/airootfs/usr/local/bin/* \
             iso/profile/airootfs/root/customize_airootfs.sh; do
+            head -n1 "$script" | grep -qE '(^#!.*(bash|/sh))' || continue
             bash -n "$script"
           done
+      - name: Python syntax
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+
+          failed = False
+          for path in sorted(Path("iso/profile/airootfs/usr/local/bin").glob("*")):
+              first = path.read_text(errors="replace").splitlines()[0]
+              if "python" not in first:
+                  continue
+              try:
+                  compile(path.read_text(), str(path), "exec")
+              except SyntaxError as error:
+                  failed = True
+                  print(f"{path}: {error}", file=sys.stderr)
+          if failed:
+              sys.exit(1)
+          print("Python scripts OK")
+          PY
+      - name: Plugin manifests
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          import sys
+          import tomllib
+
+          roots = [
+              Path("iso/profile/airootfs/etc/skel/.local/share/noctalia/plugins"),
+              Path("crates/noct-core/assets/noctalia-plugin"),
+          ]
+          failed = False
+          manifests = 0
+          for root in roots:
+              for manifest in sorted(root.rglob("plugin.toml")):
+                  manifests += 1
+                  try:
+                      tomllib.loads(manifest.read_text())
+                  except Exception as error:
+                      failed = True
+                      print(f"{manifest}: {error}", file=sys.stderr)
+                  for translation in sorted(manifest.parent.glob("translations/*.json")):
+                      try:
+                          json.loads(translation.read_text())
+                      except Exception as error:
+                          failed = True
+                          print(f"{translation}: {error}", file=sys.stderr)
+          if failed:
+              sys.exit(1)
+          print(f"Plugin manifests OK ({manifests} plugins)")
+          PY
       - name: Shellcheck
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq shellcheck
-          shellcheck -S error install.sh iso/build.sh \
+          for script in install.sh iso/build.sh \
             iso/profile/airootfs/usr/local/bin/* \
-            iso/profile/airootfs/root/customize_airootfs.sh
+            iso/profile/airootfs/root/customize_airootfs.sh; do
+            head -n1 "$script" | grep -qE '(^#!.*(bash|/sh))' || continue
+            shellcheck -S error "$script"
+          done

@@ -1,0 +1,98 @@
+{
+  "panel": {
+    "title": "Sistema",
+    "refresh": "Actualizar datos",
+    "uptime": "encendido {value}",
+    "loading": "Leyendo el estado del sistema…",
+    "bad_json": "respuesta inválida de noga-system",
+    "error": "Error: {message}"
+  },
+  "updates": {
+    "title": "Actualizaciones",
+    "checking": "Comprobando actualizaciones…",
+    "unknown": "Sin comprobar todavía",
+    "check": "Comprobar",
+    "error": "No se pudieron comprobar: {message}",
+    "retry": "Reintentar",
+    "none": "Todo está al día",
+    "check_again": "Comprobar de nuevo",
+    "count": "{count} actualizaciones disponibles",
+    "one": "1 actualización disponible",
+    "hint": "De los repositorios de CachyOS y Arch",
+    "apply": "Actualizar",
+    "more": "Ver {count} más",
+    "less": "Ver menos",
+    "last": "Última actualización: {date} · {count} paquetes",
+    "snapshot": "snapshot #{number}",
+    "opened": "Actualización abierta en la terminal",
+    "no_terminal": "No hay una terminal para ejecutar la actualización",
+    "checked": "Comprobado hace {time}"
+  },
+  "reboot": {
+    "title": "Reinicio pendiente",
+    "detail": "Hay cambios que necesitan un reinicio",
+    "reason": {
+      "kernel": "actualización del kernel",
+      "glibc": "actualización de glibc",
+      "systemd": "actualización de systemd",
+      "microcode": "actualización del microcódigo"
+    },
+    "now": "Reiniciar ahora",
+    "confirm": "Sí, reiniciar",
+    "failed": "No se pudo reiniciar: {message}"
+  },
+  "kernel": {
+    "title": "Kernel",
+    "running": "En ejecución",
+    "default": "Próximo arranque",
+    "mismatch": "El próximo arranque usará {version}, no el kernel en ejecución.",
+    "pending": "El kernel {version} está instalado; reinicia para usarlo.",
+    "bootloader": "Gestor de arranque",
+    "change": "Cambiar kernel"
+  },
+  "system": {
+    "title": "Recursos",
+    "memory": "Memoria",
+    "disk": "Disco /",
+    "load": "Carga {one} · {five} · {fifteen}"
+  },
+  "hardware": {
+    "title": "Gráficos",
+    "none": "No se detectó GPU",
+    "driver": "driver: {driver}"
+  },
+  "services": {
+    "title": "Servicios",
+    "none": "Sin servicios fallidos",
+    "count": "{count} servicios fallidos",
+    "one": "1 servicio fallido",
+    "more": "Ver {count} más",
+    "less": "Ver menos"
+  },
+  "security": {
+    "title": "Seguridad y copias",
+    "firewall": "Cortafuegos",
+    "active": "Activo",
+    "inactive": "Inactivo",
+    "secure_boot": "Secure Boot",
+    "sb": {
+      "enabled": "Activado",
+      "disabled": "Desactivado",
+      "unknown": "Desconocido",
+      "unsupported": "No aplica"
+    },
+    "firmware": {
+      "uefi": "Firmware UEFI",
+      "bios": "BIOS heredada"
+    },
+    "snapshot": "Último snapshot",
+    "snapshot_none": "Ninguno",
+    "unknown": "Desconocido"
+  },
+  "action": {
+    "cancel": "Cancelar"
+  },
+  "shortcut": {
+    "label": "Sistema"
+  }
+}

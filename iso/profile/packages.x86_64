@@ -117,6 +117,9 @@ power-profiles-daemon
 cups
 system-config-printer
 noctalia-greeter
+python
+pciutils
+pacman-contrib
 
 # Snapshots btrfs
 snapper

@@ -47,8 +47,10 @@ impacto, no por dificultad.
 
 - [x] btrfs + **snapper** + **grub-btrfs**: snapshots y entradas de rollback en GRUB
       cuando la raíz es btrfs (paquetes, config y hook del instalador).
-- [ ] Integrar `cachy-update` en Noctalia: badge, notificación y “reiniciar para aplicar”.
-- [ ] Estado del sistema en el panel: kernel, driver, versión, última actualización.
+- [x] **Panel de sistema** (`Noga System`): estado, kernel, GPU, disco, servicios,
+      actualizaciones, firewall, Secure Boot y reinicio pendiente; abre
+      `cachy-update` y el editor de arranque.
+- [ ] Badge en la barra y notificación cuando hay actualizaciones o reinicio pendiente.
 - [ ] Documentar y probar el rollback completo (snapshot → GRUB → sistema anterior).
 
 ## Fase 4 — Hardware

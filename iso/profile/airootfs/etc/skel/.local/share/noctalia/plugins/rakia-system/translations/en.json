@@ -1,0 +1,98 @@
+{
+  "panel": {
+    "title": "System",
+    "refresh": "Refresh",
+    "uptime": "up {value}",
+    "loading": "Reading system status…",
+    "bad_json": "invalid noga-system response",
+    "error": "Error: {message}"
+  },
+  "updates": {
+    "title": "Updates",
+    "checking": "Checking updates…",
+    "unknown": "Updates not checked yet",
+    "check": "Check",
+    "error": "Could not check updates: {message}",
+    "retry": "Retry",
+    "none": "Everything is up to date",
+    "check_again": "Check again",
+    "count": "{count} updates available",
+    "one": "1 update available",
+    "hint": "From the CachyOS and Arch repositories",
+    "apply": "Update",
+    "more": "Show {count} more",
+    "less": "Show less",
+    "last": "Last update: {date} · {count} packages",
+    "snapshot": "snapshot #{number}",
+    "opened": "Update opened in the terminal",
+    "no_terminal": "No terminal found to run the update",
+    "checked": "Checked {time} ago"
+  },
+  "reboot": {
+    "title": "Restart pending",
+    "detail": "Some changes need a restart to take effect",
+    "reason": {
+      "kernel": "kernel update",
+      "glibc": "glibc update",
+      "systemd": "systemd update",
+      "microcode": "microcode update"
+    },
+    "now": "Restart now",
+    "confirm": "Yes, restart",
+    "failed": "Could not restart: {message}"
+  },
+  "kernel": {
+    "title": "Kernel",
+    "running": "Running",
+    "default": "Next boot",
+    "mismatch": "The next boot will use {version}, not the running kernel.",
+    "pending": "Kernel {version} is installed; restart to use it.",
+    "bootloader": "Bootloader",
+    "change": "Change kernel"
+  },
+  "system": {
+    "title": "Resources",
+    "memory": "Memory",
+    "disk": "Disk /",
+    "load": "Load {one} · {five} · {fifteen}"
+  },
+  "hardware": {
+    "title": "Graphics",
+    "none": "No GPU detected",
+    "driver": "driver: {driver}"
+  },
+  "services": {
+    "title": "Services",
+    "none": "No failed services",
+    "count": "{count} failed services",
+    "one": "1 failed service",
+    "more": "Show {count} more",
+    "less": "Show less"
+  },
+  "security": {
+    "title": "Security and backups",
+    "firewall": "Firewall",
+    "active": "Active",
+    "inactive": "Inactive",
+    "secure_boot": "Secure Boot",
+    "sb": {
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "unknown": "Unknown",
+      "unsupported": "Not applicable"
+    },
+    "firmware": {
+      "uefi": "UEFI firmware",
+      "bios": "Legacy BIOS"
+    },
+    "snapshot": "Last snapshot",
+    "snapshot_none": "None",
+    "unknown": "Unknown"
+  },
+  "action": {
+    "cancel": "Cancel"
+  },
+  "shortcut": {
+    "label": "System"
+  }
+}
