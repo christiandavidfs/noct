@@ -91,6 +91,50 @@ impacto, no por dificultad.
       `NOCT_SIGN_KEY` (minisign).
 - [ ] Build reproducible verificado (`SOURCE_DATE_EPOCH` ya está).
 
+## Pendiente de probar (VM o segundo disco)
+
+Estas funciones están implementadas pero necesitan una prueba real antes de
+publicar la próxima release. No bloquean el desarrollo; bloquean la publicación.
+Marcar solo después de verificarlas en una VM con btrfs o en un disco secundario.
+
+### Snapshots
+
+- [ ] `noga-snapshots-cache.timer` genera `/run/noga-system/snapshots.json` al
+      arrancar y cada 5 minutos; el panel abre sin pedir contraseña.
+- [ ] Crear un snapshot desde el panel con descripción y verlo en `snapper list`.
+- [ ] Borrar uno individualmente y en bloque con **Limpieza automática**,
+      comprobando que se conservan el más antiguo, el más reciente, los
+      importantes, los activos y los pares pre/post.
+- [ ] Selección manual: casillas, candados en los protegidos y borrado de varios.
+- [ ] Restaurar `/etc` desde un snapshot: se crea el snapshot de seguridad y solo
+      cambian archivos de configuración.
+- [ ] Probar `--scope all` únicamente en una VM desechable.
+- [ ] Arrancar un snapshot desde GRUB (`grub-btrfs`) y documentar el rollback
+      completo en un sistema con `rootflags=subvol=@`.
+
+### Paneles y acciones
+
+- [ ] Atajos `Mod+Shift+B`, `Mod+Shift+I` y `Mod+Shift+H`.
+- [ ] Scroll y barra visible en Noga System y Noga Snapshots con contenido largo.
+- [ ] **Actualizar** abre `cachy-update`; **Reiniciar** pide confirmación;
+      **Cambiar kernel** abre Noga Boot.
+- [ ] `pkexec` encuentra `/usr/local/bin/noga-system` en el sistema instalado,
+      no solo en el host de desarrollo.
+
+### ISO e instalador
+
+- [ ] Construir la ISO con `python`, `pciutils`, `pacman-contrib`, las unidades de
+      caché y los plugins habilitados.
+- [ ] Instalar en VM BIOS y UEFI; comprobar que los tres paneles y sus atajos
+      funcionan tras el primer arranque.
+- [ ] Instalar con btrfs y verificar que el timer existe, arranca y llena la caché.
+- [ ] Revalidar LUKS2 + GRUB con los cambios nuevos.
+- [ ] Hardware real: Wi-Fi, suspensión, brillo y dos monitores.
+
+### Bloqueado
+
+- [ ] Secure Boot y firma de la ISO: requieren claves de firma y hardware.
+
 ## Opcionales (no bloquean)
 
 - **AdGuard DNS**: filtrado de anuncios a nivel de sistema. Aplazado por el riesgo de
