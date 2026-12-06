@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Snapshots de Noga
+Name[en]=Noga Snapshots
+Comment=Crea, revisa y restaura snapshots de btrfs
+Comment[en]=Create, review and restore btrfs snapshots
+Exec=noctalia msg panel-open rakia/snapshots:panel
+Icon=history
+Terminal=false
+Categories=System;Settings;
+Keywords=snapshot;snapshots;snapper;btrfs;rollback;restaurar;

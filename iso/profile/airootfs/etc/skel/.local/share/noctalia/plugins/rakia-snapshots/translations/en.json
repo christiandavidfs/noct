@@ -1,0 +1,92 @@
+{
+  "panel": {
+    "title": "Snapshots",
+    "subtitle": "Config {config} · {count} snapshots",
+    "updated": "updated {time} ago",
+    "loading": "Reading snapshots…",
+    "bad_json": "invalid noga-system response",
+    "error": "Error: {message}",
+    "refreshed": "List re-read",
+    "no_cache": "No snapshot list yet",
+    "no_cache_hint": "The cache is built at boot. You can read it now; it will ask for your password.",
+    "fetch": "Read now",
+    "refresh": "Read the cached list again",
+    "empty": "No snapshots yet",
+    "empty_hint": "Create one before a major update or change.",
+    "scroll_hint": "Scroll to see more snapshots"
+  },
+  "create": {
+    "title": "Create snapshot",
+    "placeholder": "Description (optional)",
+    "default": "Rakia: manual",
+    "button": "Create",
+    "hint": "Snapper keeps the snapshot and cleans it up by number.",
+    "working": "Creating snapshot…",
+    "done": "Snapshot #{number} created"
+  },
+  "list": {
+    "title": "Snapshots",
+    "no_description": "No description",
+    "restore": "Restore /etc from this snapshot",
+    "delete": "Delete this snapshot",
+    "more": "Show {count} more",
+    "less": "Show less"
+  },
+  "confirm": {
+    "restore_title": "Restore snapshot #{number}",
+    "delete_title": "Delete snapshot #{number}",
+    "restore": "Only configuration files under /etc changed since this snapshot will be restored. A safety snapshot is created first. Do not restart while it runs.",
+    "delete": "The snapshot is deleted permanently.",
+    "restore_yes": "Restore /etc",
+    "delete_yes": "Delete",
+    "cleanup_title": "Clean up {count} snapshots",
+    "cleanup": "{count} old snapshots will be deleted. The oldest, the newest, important snapshots, pre/post pairs and the {keep} newest are kept.",
+    "cleanup_yes": "Delete {count}",
+    "selected_title": "Delete {count} snapshots",
+    "selected": "These will be deleted permanently: {numbers}",
+    "selected_yes": "Delete {count}"
+  },
+  "restore": {
+    "working": "Restoring snapshot #{number}…",
+    "done": "Snapshot #{number} restored ({changes} files from /etc). Restart to verify.",
+    "nothing": "No /etc changes to restore from snapshot #{number}."
+  },
+  "delete": {
+    "working": "Deleting snapshot #{number}…",
+    "done": "Snapshot #{number} deleted.",
+    "working_many": "Deleting {count} snapshots…",
+    "done_many": "{count} snapshots deleted",
+    "partial": "{deleted} deleted, {failed} failed"
+  },
+  "action": {
+    "cancel": "Cancel"
+  },
+  "info": {
+    "title": "Going back to a previous state",
+    "text": "Restoring here only touches configuration files under /etc. To boot a whole snapshot, restart and choose the GRUB snapshots entry (grub-btrfs)."
+  },
+  "shortcut": {
+    "label": "Snapshots"
+  },
+  "cleanup": {
+    "title": "Automatic cleanup",
+    "keep": "Keep newest",
+    "hint": "The oldest, the newest, important snapshots and pre/post pairs are never deleted.",
+    "review": "Review cleanup",
+    "none": "No snapshots to delete while keeping {keep}.",
+    "working": "Deleting {count} snapshots…",
+    "done": "{count} snapshots deleted",
+    "partial": "{deleted} deleted, {failed} failed",
+    "keep_option": "Keep the newest {count} snapshots",
+    "preview": "{count} would be deleted",
+    "preview_none": "Nothing to delete with this policy"
+  },
+  "select": {
+    "title": "Manual selection",
+    "count": "{count} snapshots selected",
+    "toggle": "Select to delete",
+    "protected": "Always kept",
+    "clear": "Clear selection",
+    "delete": "Delete selected"
+  }
+}

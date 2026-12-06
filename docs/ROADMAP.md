@@ -50,8 +50,13 @@ impacto, no por dificultad.
 - [x] **Panel de sistema** (`Noga System`): estado, kernel, GPU, disco, servicios,
       actualizaciones, firewall, Secure Boot y reinicio pendiente; abre
       `cachy-update` y el editor de arranque.
+- [x] **Panel de snapshots** (`Noga Snapshots`): listar, crear, borrar y restaurar
+      `/etc` con snapshot de seguridad previo; limpieza masiva y selección manual con
+      protección de extremos e importantes, caché sin contraseña y guía para arrancar
+      un snapshot desde GRUB.
 - [ ] Badge en la barra y notificación cuando hay actualizaciones o reinicio pendiente.
-- [ ] Documentar y probar el rollback completo (snapshot → GRUB → sistema anterior).
+- [ ] Probar el rollback completo de punta a punta (snapshot → GRUB → sistema
+      anterior) y documentar los pasos por tipo de arranque.
 
 ## Fase 4 — Hardware
 

@@ -1,0 +1,11 @@
+[Unit]
+Description=Caché de snapshots para el panel Rakia
+Documentation=https://github.com/christiandavidfs/noct
+ConditionPathExists=/etc/snapper/configs/root
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/noga-system snapshots --cache
+Nice=10
+IOSchedulingClass=idle

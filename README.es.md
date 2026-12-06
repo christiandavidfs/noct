@@ -243,6 +243,7 @@ Estado actual:
   monitores y workspaces;
 - **Noga Boot** (`noga-boot`, `Mod+Shift+B` o el lanzador) elige el kernel por defecto de GRUB/systemd-boot, con backup y rollback;
 - **Noga System** (`noga-system`, `Mod+Shift+I` o el lanzador) reúne actualizaciones, kernel, GPU, disco, servicios, firewall y Secure Boot, avisa del reinicio pendiente y abre la actualización;
+- **Noga Snapshots** (`Mod+Shift+H` o el lanzador) lista y crea snapshots, restaura `/etc` con un snapshot de seguridad previo, ofrece limpieza masiva y selección manual, y enlaza con el arranque de snapshots de GRUB;
 - una capa de compatibilidad valida y repara la configuración tras actualizar Umbriel/Noctalia;
 - herramientas de CachyOS incluidas: `cachy-update`, `cachyos-packageinstaller` y `cachyos-kernel-manager`;
 - Brave, Thunar y mousepad incluidos, y pacman ya conoce los repositorios de CachyOS;

@@ -1,0 +1,92 @@
+{
+  "panel": {
+    "title": "Snapshots",
+    "subtitle": "Config {config} · {count} snapshots",
+    "updated": "actualizado hace {time}",
+    "loading": "Consultando snapshots…",
+    "bad_json": "respuesta inválida de noga-system",
+    "error": "Error: {message}",
+    "refreshed": "Lista releída",
+    "no_cache": "Todavía no hay lista de snapshots",
+    "no_cache_hint": "La caché se genera al arrancar. Podés consultarla ahora; se pedirá tu contraseña.",
+    "fetch": "Consultar ahora",
+    "refresh": "Volver a leer la lista",
+    "empty": "No hay snapshots todavía",
+    "empty_hint": "Creá uno antes de una actualización o un cambio importante.",
+    "scroll_hint": "Desplázate para ver más snapshots"
+  },
+  "create": {
+    "title": "Crear snapshot",
+    "placeholder": "Descripción (opcional)",
+    "default": "Rakia: manual",
+    "button": "Crear",
+    "hint": "Snapper conserva el snapshot y lo limpia por número.",
+    "working": "Creando snapshot…",
+    "done": "Snapshot #{number} creado"
+  },
+  "list": {
+    "title": "Snapshots",
+    "no_description": "Sin descripción",
+    "restore": "Restaurar /etc desde este snapshot",
+    "delete": "Borrar este snapshot",
+    "more": "Ver {count} más",
+    "less": "Ver menos"
+  },
+  "confirm": {
+    "restore_title": "Restaurar snapshot #{number}",
+    "delete_title": "Borrar snapshot #{number}",
+    "restore": "Se restaurarán solo los archivos de configuración de /etc cambiados desde este snapshot. Antes se crea un snapshot de seguridad. No reinicies durante el proceso.",
+    "delete": "El snapshot se borra de forma permanente.",
+    "restore_yes": "Restaurar /etc",
+    "delete_yes": "Borrar",
+    "cleanup_title": "Limpiar {count} snapshots",
+    "cleanup": "Se borrarán {count} snapshots antiguos. Se conservan el más antiguo, el más reciente, los importantes, los pares pre/post y los {keep} más recientes.",
+    "cleanup_yes": "Borrar {count}",
+    "selected_title": "Borrar {count} snapshots",
+    "selected": "Se borrarán permanentemente: {numbers}",
+    "selected_yes": "Borrar {count}"
+  },
+  "restore": {
+    "working": "Restaurando snapshot #{number}…",
+    "done": "Snapshot #{number} restaurado ({changes} archivos de /etc). Reinicia para comprobar.",
+    "nothing": "No hay cambios en /etc que restaurar del snapshot #{number}."
+  },
+  "delete": {
+    "working": "Borrando snapshot #{number}…",
+    "done": "Snapshot #{number} borrado.",
+    "working_many": "Borrando {count} snapshots…",
+    "done_many": "{count} snapshots borrados",
+    "partial": "Se borraron {deleted}; fallaron {failed}"
+  },
+  "action": {
+    "cancel": "Cancelar"
+  },
+  "info": {
+    "title": "Volver a un estado anterior",
+    "text": "Restaurar aquí solo toca archivos de configuración de /etc. Para arrancar un snapshot completo, reinicia y elige la entrada de snapshots de GRUB (grub-btrfs)."
+  },
+  "shortcut": {
+    "label": "Snapshots"
+  },
+  "cleanup": {
+    "title": "Limpieza automática",
+    "keep": "Conservar últimos",
+    "hint": "Nunca se borran el más antiguo, el más reciente, los importantes ni los pares pre/post.",
+    "review": "Revisar limpieza",
+    "none": "No hay snapshots para borrar conservando {keep}.",
+    "working": "Borrando {count} snapshots…",
+    "done": "{count} snapshots borrados",
+    "partial": "Se borraron {deleted}; fallaron {failed}",
+    "keep_option": "Conservar los {count} snapshots más recientes",
+    "preview": "Se borrarían {count}",
+    "preview_none": "No hay nada que borrar con esta política"
+  },
+  "select": {
+    "title": "Selección manual",
+    "count": "{count} snapshots seleccionados",
+    "toggle": "Seleccionar para borrar",
+    "protected": "Se conserva siempre",
+    "clear": "Quitar selección",
+    "delete": "Borrar seleccionados"
+  }
+}

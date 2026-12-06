@@ -1,7 +1,7 @@
 --!nonstrict
 -- Rakia Boot: elige el kernel por defecto de GRUB/systemd-boot.
 
-local BOOT = "noga-boot"
+local BOOT = noctalia.fileExists("/usr/local/bin/noga-boot") and "/usr/local/bin/noga-boot" or "noga-boot"
 local data = nil
 local status = ""
 local busy = false

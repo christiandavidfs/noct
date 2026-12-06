@@ -5,7 +5,8 @@
     "uptime": "encendido {value}",
     "loading": "Leyendo el estado del sistema…",
     "bad_json": "respuesta inválida de noga-system",
-    "error": "Error: {message}"
+    "error": "Error: {message}",
+    "scroll_hint": "Desplázate para ver el resto"
   },
   "updates": {
     "title": "Actualizaciones",
@@ -87,7 +88,9 @@
     },
     "snapshot": "Último snapshot",
     "snapshot_none": "Ninguno",
-    "unknown": "Desconocido"
+    "unknown": "Desconocido",
+    "snapshot_count": "{count} en total",
+    "open_snapshots": "Abrir snapshots"
   },
   "action": {
     "cancel": "Cancelar"

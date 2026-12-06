@@ -5,7 +5,8 @@
     "uptime": "up {value}",
     "loading": "Reading system status…",
     "bad_json": "invalid noga-system response",
-    "error": "Error: {message}"
+    "error": "Error: {message}",
+    "scroll_hint": "Scroll to see the rest"
   },
   "updates": {
     "title": "Updates",
@@ -87,7 +88,9 @@
     },
     "snapshot": "Last snapshot",
     "snapshot_none": "None",
-    "unknown": "Unknown"
+    "unknown": "Unknown",
+    "snapshot_count": "{count} total",
+    "open_snapshots": "Open snapshots"
   },
   "action": {
     "cancel": "Cancel"

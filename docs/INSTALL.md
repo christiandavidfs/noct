@@ -383,6 +383,41 @@ repositories and stores the result in `~/.cache/noga-system`; `--force` ignores 
 cache. The full snapshot list needs root (`pkexec noga-system snapshots`), but the
 panel shows the number `snap-pac` writes to `/var/log/pacman.log`.
 
+### Snapshots
+
+`Mod+Shift+H` (or **Snapshots de Noga** in the launcher) opens **Noga Snapshots**.
+The list is read from `/run/noga-system/snapshots.json`, refreshed every 5
+minutes by `noga-snapshots-cache.timer` without asking for a password. If the
+cache does not exist yet, the panel offers to read it once with `pkexec`.
+
+- **Create**: adds a manual snapshot with a description.
+- **Restore /etc**: restores only the configuration files under `/etc` changed
+  since the snapshot, running `snapper undochange N..0 <files>`, and **creates a
+  safety snapshot first** so the restore can be undone. Do not restart while it
+  runs; restart afterwards to verify the result. `--scope all` reverts the whole
+  system, but snapper advises against it: boot the whole snapshot from GRUB
+  instead.
+- **Automatic cleanup**: keeps the newest 5, 10, 20 or 30 snapshots and never
+  deletes the oldest, the newest, important, active snapshots or pre/post pairs.
+  The panel shows how many would be deleted before you confirm.
+- **Manual selection**: a checkbox per snapshot to pick exactly what to delete;
+  protected snapshots show a lock and cannot be selected. Pre/post pairs are
+  selected and deleted together.
+- **Delete**: removes one or more snapshots permanently.
+
+Restoring here reverts files, not the boot. To return to a whole snapshot,
+restart and choose the snapshots entry that `grub-btrfs` adds to the GRUB menu.
+
+```bash
+noga-system snapshots                  # needs root
+sudo noga-system snapshots --cache
+sudo noga-system snapshot-create --description "before updating"
+sudo noga-system snapshot-delete 12 13
+sudo noga-system snapshot-cleanup --keep 10 --dry-run
+sudo noga-system snapshot-cleanup --keep 10
+sudo noga-system snapshot-restore 12
+```
+
 ### Umbriel cheatsheet
 
 The keybind overlay is disabled at startup to keep the desktop clean

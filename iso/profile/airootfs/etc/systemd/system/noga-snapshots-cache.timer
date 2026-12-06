@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresca la caché de snapshots de Rakia
+ConditionPathExists=/etc/snapper/configs/root
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

@@ -798,6 +798,27 @@ install_system_panel() {
   fi
 }
 
+install_snapshots_panel() {
+  local plugin="$REPO_DIR/iso/profile/airootfs/etc/skel/.local/share/noctalia/plugins/rakia-snapshots"
+  local desktop="$REPO_DIR/iso/profile/airootfs/usr/share/applications/rakia-snapshots.desktop"
+  local units="$REPO_DIR/iso/profile/airootfs/etc/systemd/system"
+  [ -d "$plugin" ] || return 0
+  run mkdir -p "$HOME/.local/share/noctalia/plugins/rakia-snapshots"
+  run cp -a "$plugin/." "$HOME/.local/share/noctalia/plugins/rakia-snapshots/"
+  if [ -f "$desktop" ]; then
+    run mkdir -p "$HOME/.local/share/applications"
+    run install -Dm644 "$desktop" "$HOME/.local/share/applications/rakia-snapshots.desktop"
+  fi
+  if [ "$USER_ONLY" -eq 0 ] && [ -f /etc/snapper/configs/root ]; then
+    as_root install -Dm644 "$units/noga-snapshots-cache.service" /etc/systemd/system/noga-snapshots-cache.service
+    as_root install -Dm644 "$units/noga-snapshots-cache.timer" /etc/systemd/system/noga-snapshots-cache.timer
+    as_root systemctl enable --now noga-snapshots-cache.timer >/dev/null 2>&1 || true
+  fi
+  if command -v noctalia >/dev/null 2>&1; then
+    run noctalia msg plugins enable rakia/snapshots >/dev/null 2>&1 || true
+  fi
+}
+
 ensure_noctalia_config() {
   local cfg="$HOME/.config/noctalia/config.toml"
   local src="$REPO_DIR/iso/profile/airootfs/etc/skel/.config/noctalia/config.toml"
@@ -1191,6 +1212,7 @@ configure_noct() {
   install_rakia_assets
   install_boot_editor
   install_system_panel
+  install_snapshots_panel
   ensure_umbriel_config
   ensure_noctalia_config
   run "$NOCT_BIN" doctor --fix || true

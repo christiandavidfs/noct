@@ -26,6 +26,9 @@ PACLOG = Path("/var/log/pacman.log")
 MODULES = Path("/usr/lib/modules")
 CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache")) / "noga-system"
 CACHE_FILE = CACHE_DIR / "updates.json"
+SNAP_CACHE_DIR = Path("/run/noga-system")
+SNAP_CACHE = SNAP_CACHE_DIR / "snapshots.json"
+SNAPPER_CONFIG = "root"
 CACHE_TTL = 600
 SNAPSHOT_RE = re.compile(r"==> root: (\d+)")
 UPGRADE_RE = re.compile(r"^\[[^\]]+\] \[ALPM\] (?:upgraded|installed|reinstalled|downgraded|removed) ")
@@ -33,7 +36,13 @@ UPGRADE_RE = re.compile(r"^\[[^\]]+\] \[ALPM\] (?:upgraded|installed|reinstalled
 
 def run(args: list[str], timeout: int = 10) -> subprocess.CompletedProcess[str] | None:
     try:
-        return subprocess.run(args, text=True, capture_output=True, timeout=timeout)
+        return subprocess.run(
+            args,
+            text=True,
+            capture_output=True,
+            timeout=timeout,
+            stdin=subprocess.DEVNULL,
+        )
     except (OSError, subprocess.TimeoutExpired):
         return None
 
@@ -463,51 +472,379 @@ def check_updates(force: bool) -> dict:
     return data
 
 
-def snapshots_status() -> dict:
+def require_root(command: str) -> None:
     if os.geteuid() != 0:
-        print("noga-system: `snapshots` necesita root; usa `pkexec noga-system snapshots`", file=sys.stderr)
+        print(f"noga-system: `{command}` necesita root; usa `pkexec noga-system {command}`", file=sys.stderr)
         raise SystemExit(1)
-    result = run(["snapper", "--jsonout", "list"], timeout=20)
-    items: list[dict] = []
-    if result is not None and result.returncode == 0 and result.stdout.strip():
-        try:
-            raw = json.loads(result.stdout)
-            for row in raw if isinstance(raw, list) else raw.get("snapshots", []):
-                items.append({
-                    "number": row.get("number"),
-                    "date": row.get("date"),
-                    "type": row.get("type"),
-                    "description": row.get("description"),
-                    "config": row.get("config") or "root",
-                })
-        except (json.JSONDecodeError, AttributeError):
-            items = []
-    if not items:
-        result = run(["snapper", "--csvout", "--no-headers", "list"], timeout=20)
-        if result is None or result.returncode != 0:
-            detail = (result.stderr or "").strip() if result else "snapper no disponible"
-            raise SystemExit(f"noga-system: {detail or 'no se pudo leer snapper'}")
-        import csv
 
-        for row in csv.reader(result.stdout.splitlines()):
-            if len(row) < 4:
-                continue
-            try:
-                number = int(row[2])
-            except ValueError:
-                continue
-            items.append({
-                "number": number,
-                "date": row[5] if len(row) > 5 else None,
-                "type": row[3] if len(row) > 3 else None,
-                "description": row[6] if len(row) > 6 else None,
-                "config": row[0],
-            })
-    items.sort(key=lambda item: item.get("number") or 0)
+
+def snapper(args: list[str], timeout: int = 30) -> subprocess.CompletedProcess[str] | None:
+    return run(["snapper", "-c", SNAPPER_CONFIG] + args, timeout=timeout)
+
+
+def to_int(value) -> int | None:
+    match = re.match(r"\s*(\d+)", str(value if value is not None else ""))
+    return int(match.group(1)) if match else None
+
+
+def normalize_snapshot(row: dict) -> dict | None:
+    number = to_int(row.get("number"))
+    if number is None:
+        return None
+    userdata = row.get("userdata")
+    if not isinstance(userdata, dict):
+        userdata = {}
+    cleanup = row.get("cleanup")
     return {
+        "number": number,
+        "date": row.get("date"),
+        "type": row.get("type"),
+        "description": row.get("description") or "",
+        "user": row.get("user"),
+        "cleanup": cleanup,
+        "important": (
+            str(userdata.get("important", "")).lower() in ("yes", "true", "1")
+            or cleanup == "important"
+        ),
+        "read_only": row.get("read-only", row.get("read_only")),
+        "active": bool(row.get("active")),
+        "default": bool(row.get("default")),
+        "pre_number": to_int(row.get("pre-number")),
+        "post_number": to_int(row.get("post-number")),
+        "config": row.get("config") or SNAPPER_CONFIG,
+    }
+
+
+def parse_snapshots(raw_text: str) -> list[dict]:
+    try:
+        raw = json.loads(raw_text)
+    except json.JSONDecodeError:
+        return []
+    if isinstance(raw, dict):
+        raw = raw.get("snapshots") or raw.get("data") or []
+    if not isinstance(raw, list):
+        return []
+    items = []
+    for row in raw:
+        if isinstance(row, dict):
+            item = normalize_snapshot(row)
+            if item is not None:
+                items.append(item)
+    items.sort(key=lambda item: item["number"], reverse=True)
+    return items
+
+
+def read_snapshots() -> list[dict]:
+    result = snapper(["--jsonout", "list", "--disable-used-space"], timeout=40)
+    if result is not None and result.returncode == 0 and result.stdout.strip():
+        items = parse_snapshots(result.stdout)
+        if items:
+            return items
+
+    import csv
+
+    result = snapper(
+        ["--csvout", "--no-headers", "list", "--columns=number,date,user,cleanup,description"],
+        timeout=40,
+    )
+    if result is None:
+        raise SystemExit("noga-system: snapper no disponible")
+    if result.returncode != 0:
+        detail = (result.stderr or "").strip().splitlines()
+        raise SystemExit(f"noga-system: {detail[-1] if detail else 'no se pudo leer snapper'}")
+    items = []
+    for row in csv.reader(result.stdout.splitlines()):
+        if len(row) < 5:
+            continue
+        match = re.match(r"\s*(\d+)", row[0])
+        if match is None:
+            continue
+        number = int(match.group(1))
+        items.append({
+            "number": number,
+            "date": row[1],
+            "type": None,
+            "description": row[4],
+            "user": row[2],
+            "cleanup": row[3],
+            "important": row[3] == "important",
+            "read_only": None,
+            "active": False,
+            "default": False,
+            "pre_number": None,
+            "post_number": None,
+            "config": SNAPPER_CONFIG,
+        })
+    items.sort(key=lambda item: item["number"], reverse=True)
+    return items
+
+
+def write_snapshot_cache(data: dict) -> None:
+    try:
+        SNAP_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        os.chmod(SNAP_CACHE_DIR, 0o755)
+        tmp = SNAP_CACHE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False) + "\n")
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, SNAP_CACHE)
+    except OSError:
+        pass
+
+
+def snapshot_summary() -> dict | None:
+    try:
+        data = json.loads(SNAP_CACHE.read_text())
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    latest = data.get("latest") or {}
+    return {
+        "count": data.get("count"),
+        "latest": latest.get("number") if isinstance(latest, dict) else None,
+        "generated": data.get("generated"),
+    }
+
+
+def snapshots_status(write_cache: bool = False) -> dict:
+    require_root("snapshots")
+    items = read_snapshots()
+    data = {
+        "config": SNAPPER_CONFIG,
         "count": len(items),
-        "latest": items[-1] if items else None,
-        "snapshots": items[-20:],
+        "latest": items[0] if items else None,
+        "generated": int(time.time()),
+        "snapshots": items,
+    }
+    if write_cache:
+        write_snapshot_cache(data)
+    return data
+
+
+def snapshot_exists(number: int) -> bool:
+    return any(item["number"] == number for item in read_snapshots())
+
+
+def refresh_snapshot_cache() -> None:
+    try:
+        write_snapshot_cache(snapshots_status(False))
+    except SystemExit:
+        pass
+
+
+def snapshot_create(description: str) -> dict:
+    require_root("snapshot-create")
+    description = " ".join(description.split())[:180]
+    if not description:
+        description = "Rakia: manual"
+    result = snapper(
+        ["create", "--print-number", "--description", description, "--cleanup-algorithm", "number"],
+        timeout=180,
+    )
+    if result is None or result.returncode != 0:
+        detail = (result.stderr or "").strip() if result else "snapper no disponible"
+        raise SystemExit(f"noga-system: {detail or 'no se pudo crear el snapshot'}")
+    numbers = re.findall(r"\d+", result.stdout)
+    if not numbers:
+        raise SystemExit("noga-system: snapper no devolvió el número del snapshot")
+    number = int(numbers[-1])
+    refresh_snapshot_cache()
+    return {"ok": True, "command": "create", "number": number, "description": description}
+
+
+def snapshot_delete(numbers: list[int]) -> dict:
+    require_root("snapshot-delete")
+    numbers = sorted(set(numbers), reverse=True)
+    if not numbers:
+        raise SystemExit("noga-system: no se indicó ningún snapshot")
+    items = read_snapshots()
+    existing = {item["number"] for item in items}
+    protected = {
+        item["number"]
+        for item in items
+        if item.get("active") or item.get("default")
+    }
+    partners: dict[int, set[int]] = {}
+    for item in items:
+        for partner in (item.get("pre_number"), item.get("post_number")):
+            if partner is not None:
+                partners.setdefault(item["number"], set()).add(partner)
+    deleted: list[int] = []
+    failed: list[dict] = []
+    for number in numbers:
+        if number <= 0:
+            failed.append({"number": number, "error": "número inválido"})
+            continue
+        if number not in existing:
+            failed.append({"number": number, "error": "no existe"})
+            continue
+        if number in protected:
+            failed.append({"number": number, "error": "es el snapshot activo o por defecto"})
+            continue
+        missing = sorted(
+            partner
+            for partner in partners.get(number, set())
+            if partner in existing and partner not in numbers
+        )
+        if missing:
+            failed.append({
+                "number": number,
+                "error": f"forma un par pre/post con #{missing[0]}; inclúyelo en la operación",
+            })
+            continue
+        result = snapper(["delete", str(number)], timeout=300)
+        if result is not None and result.returncode == 0:
+            deleted.append(number)
+        else:
+            detail = (result.stderr or "").strip() if result else "snapper no disponible"
+            failed.append({"number": number, "error": detail[:200] or "error"})
+    refresh_snapshot_cache()
+    return {"ok": not failed, "deleted": deleted, "failed": failed}
+
+
+def etc_changes(number: int) -> list[str]:
+    result = snapper(["status", f"{number}..0"], timeout=180)
+    if result is None:
+        raise SystemExit("noga-system: snapper no disponible")
+    if result.returncode != 0:
+        detail = (result.stderr or "").strip().splitlines()
+        raise SystemExit(f"noga-system: {detail[-1] if detail else 'no se pudieron leer los cambios'}")
+    files = []
+    for line in (result.stdout or "").splitlines():
+        _, _, path = line.partition(" ")
+        path = path.strip()
+        if path.startswith("/etc/"):
+            files.append(path)
+    return files
+
+
+def snapshot_restore(number: int, scope: str = "etc") -> dict:
+    require_root("snapshot-restore")
+    if number <= 0:
+        raise SystemExit("noga-system: número de snapshot inválido")
+    if not snapshot_exists(number):
+        raise SystemExit(f"noga-system: el snapshot #{number} no existe")
+
+    safety = snapper(
+        [
+            "create",
+            "--print-number",
+            "--description",
+            f"Rakia: antes de restaurar #{number}",
+            "--cleanup-algorithm",
+            "number",
+        ],
+        timeout=180,
+    )
+    if safety is None or safety.returncode != 0:
+        detail = (safety.stderr or "").strip() if safety else "snapper no disponible"
+        raise SystemExit(f"noga-system: no se pudo crear el snapshot de seguridad; {detail}")
+    numbers = re.findall(r"\d+", safety.stdout)
+    safety_number = int(numbers[-1]) if numbers else None
+
+    if scope == "all":
+        result = snapper(["undochange", f"{number}..0"], timeout=900)
+        changed = len([line for line in (result.stdout or "").splitlines() if line.strip()]) if result else 0
+    else:
+        files = etc_changes(number)
+        if not files:
+            refresh_snapshot_cache()
+            return {
+                "ok": True,
+                "command": "restore",
+                "number": number,
+                "safety": safety_number,
+                "scope": "etc",
+                "changed": 0,
+                "files": 0,
+            }
+        result = snapper(["undochange", f"{number}..0"] + files, timeout=900)
+        changed = len(files)
+
+    if result is None or result.returncode != 0:
+        detail = (result.stderr or "").strip() if result else "snapper no disponible"
+        raise SystemExit(f"noga-system: {detail or 'no se pudo restaurar el snapshot'}")
+    refresh_snapshot_cache()
+    return {
+        "ok": True,
+        "command": "restore",
+        "number": number,
+        "safety": safety_number,
+        "scope": scope,
+        "changed": changed,
+    }
+
+
+def cleanup_selection(items: list[dict], keep: int) -> tuple[list[dict], set[int]]:
+    ordered = sorted(items, key=lambda item: item["number"])
+    if not ordered:
+        return [], set()
+    keep = max(1, keep)
+    protected: set[int] = {
+        ordered[0]["number"],
+        ordered[-1]["number"],
+    }
+    for item in ordered[-keep:]:
+        protected.add(item["number"])
+    for item in ordered:
+        if item.get("important") or item.get("active") or item.get("default"):
+            protected.add(item["number"])
+
+    changed = True
+    while changed:
+        changed = False
+        for item in ordered:
+            partners = {
+                partner
+                for partner in (item.get("pre_number"), item.get("post_number"))
+                if partner is not None
+            }
+            if item["number"] in protected:
+                for partner in partners:
+                    if partner not in protected:
+                        protected.add(partner)
+                        changed = True
+            elif partners & protected:
+                protected.add(item["number"])
+                changed = True
+
+    candidates = [item for item in ordered if item["number"] not in protected]
+    return candidates, protected
+
+
+def snapshot_cleanup(keep: int, dry_run: bool) -> dict:
+    require_root("snapshot-cleanup")
+    keep = max(1, min(keep, 200))
+    candidates, protected = cleanup_selection(read_snapshots(), keep)
+    numbers = sorted((item["number"] for item in candidates), reverse=True)
+    if dry_run:
+        return {
+            "ok": True,
+            "dry_run": True,
+            "keep": keep,
+            "candidates": numbers,
+            "protected": sorted(protected),
+            "deleted": [],
+            "failed": [],
+        }
+
+    deleted: list[int] = []
+    failed: list[dict] = []
+    for number in numbers:
+        result = snapper(["delete", str(number)], timeout=300)
+        if result is not None and result.returncode == 0:
+            deleted.append(number)
+        else:
+            detail = (result.stderr or "").strip() if result else "snapper no disponible"
+            failed.append({"number": number, "error": detail[:200] or "error"})
+    refresh_snapshot_cache()
+    return {
+        "ok": not failed,
+        "dry_run": False,
+        "keep": keep,
+        "candidates": numbers,
+        "deleted": deleted,
+        "failed": failed,
     }
 
 
@@ -527,6 +864,7 @@ def status() -> dict:
         },
         "updates": cached_updates(),
         "last_update": last_update(),
+        "snapshots": snapshot_summary(),
         "system": {
             "failed": failed_units(),
             "memory": memory_info(),
@@ -566,6 +904,9 @@ def human(data: dict) -> None:
         print(f"Última actualización: {when} · {last.get('packages', 0)} paquetes")
         if last.get("snapshot"):
             print(f"Último snapshot (pacman): #{last['snapshot']}")
+    snap = data.get("snapshots")
+    if snap:
+        print(f"Snapshots: {snap.get('count')} (último #{snap.get('latest')})")
     failed = data["system"]["failed"]
     print(f"Servicios fallidos: {len(failed)}")
     for unit in failed[:5]:
@@ -590,7 +931,18 @@ def main() -> None:
     sub.add_parser("status", help="estado general (sin red)")
     updates = sub.add_parser("updates", help="comprueba actualizaciones")
     updates.add_argument("--force", action="store_true", help="ignora la caché")
-    sub.add_parser("snapshots", help="lista snapshots (necesita root)")
+    snapshots = sub.add_parser("snapshots", help="lista snapshots (necesita root)")
+    snapshots.add_argument("--cache", action="store_true", help="actualiza la caché del panel")
+    create = sub.add_parser("snapshot-create", help="crea un snapshot (necesita root)")
+    create.add_argument("--description", default="", help="descripción del snapshot")
+    delete = sub.add_parser("snapshot-delete", help="borra snapshots (necesita root)")
+    delete.add_argument("numbers", type=int, nargs="+", help="números de snapshot")
+    restore = sub.add_parser("snapshot-restore", help="restaura /etc desde un snapshot (necesita root)")
+    restore.add_argument("number", type=int, help="número del snapshot")
+    restore.add_argument("--scope", choices=("etc", "all"), default="etc", help="etc (seguro) o all (avanzado)")
+    cleanup = sub.add_parser("snapshot-cleanup", help="borra snapshots antiguos en bloque (necesita root)")
+    cleanup.add_argument("--keep", type=int, default=10, help="snapshots recientes a conservar (por defecto 10)")
+    cleanup.add_argument("--dry-run", action="store_true", help="no borra nada")
     args = parser.parse_args()
 
     command = args.command or "status"
@@ -598,8 +950,16 @@ def main() -> None:
         data = status()
     elif command == "updates":
         data = check_updates(args.force)
+    elif command == "snapshots":
+        data = snapshots_status(args.cache)
+    elif command == "snapshot-create":
+        data = snapshot_create(args.description)
+    elif command == "snapshot-delete":
+        data = snapshot_delete(args.numbers)
+    elif command == "snapshot-cleanup":
+        data = snapshot_cleanup(args.keep, args.dry_run)
     else:
-        data = snapshots_status()
+        data = snapshot_restore(args.number, args.scope)
 
     if args.json:
         print(json.dumps(data, indent=2, ensure_ascii=False))
@@ -614,11 +974,40 @@ def main() -> None:
             print(f"{data['count']} actualizaciones disponibles:")
             for package in data["packages"]:
                 print(f"  {package['name']} {package['from']} -> {package['to']}")
+    elif command == "snapshots":
+        print(f"{data['count']} snapshots (config {data.get('config')})")
+        for snap in data["snapshots"][:20]:
+            print(f"  #{snap['number']:<5} {snap.get('date') or ''} · {snap.get('description') or ''}")
+    elif command == "snapshot-create":
+        print(f"Snapshot #{data['number']} creado: {data.get('description')}")
+    elif command == "snapshot-delete":
+        deleted = data.get("deleted") or []
+        failed = data.get("failed") or []
+        if len(deleted) == 1:
+            print(f"Snapshot #{deleted[0]} borrado.")
+        else:
+            print(f"Borrados {len(deleted)} snapshots.")
+        for failure in failed:
+            print(f"  Falló #{failure['number']}: {failure['error']}")
+    elif command == "snapshot-cleanup":
+        candidates = data.get("candidates") or []
+        if data.get("dry_run"):
+            print(f"Se borrarían {len(candidates)} snapshots (conservando {data['keep']} recientes, el más antiguo y los importantes).")
+            for number in candidates:
+                print(f"  #{number}")
+        else:
+            print(f"Borrados {len(data.get('deleted') or [])} snapshots.")
+            for failure in data.get("failed") or []:
+                print(f"  Falló #{failure['number']}: {failure['error']}")
     else:
-        print(f"{data['count']} snapshots")
-        latest = data.get("latest")
-        if latest:
-            print(f"Último: #{latest.get('number')} · {latest.get('date') or ''} · {latest.get('description') or ''}")
+        scope = "todo el sistema" if data.get("scope") == "all" else "/etc"
+        if data.get("changed", 0) == 0:
+            print(f"No había cambios en {scope} respecto al snapshot #{data['number']}.")
+        else:
+            print(f"Snapshot #{data['number']} restaurado ({data.get('changed', 0)} archivos de {scope}).")
+        if data.get("safety"):
+            print(f"Snapshot de seguridad: #{data['safety']}")
+        print("Reinicia para comprobar que todo arranca bien.")
 
 
 if __name__ == "__main__":

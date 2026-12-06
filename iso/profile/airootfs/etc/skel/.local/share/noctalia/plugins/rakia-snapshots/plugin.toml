@@ -1,0 +1,21 @@
+id = "rakia/snapshots"
+name = "Rakia Snapshots"
+version = "0.1.0"
+plugin_api = 50
+author = "rakia"
+license = "MIT"
+icon = "history"
+description = "Crea, revisa y restaura snapshots de btrfs sin salir del escritorio."
+tags = ["system", "snapshots", "btrfs", "utility"]
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 560
+height = 780
+placement = "floating"
+position = "center"
+
+[[shortcut]]
+id = "snapshots"
+entry = "shortcut.luau"

@@ -385,6 +385,42 @@ guarda el resultado en `~/.cache/noga-system`; `--force` ignora la caché. La li
 completa de snapshots requiere root (`pkexec noga-system snapshots`), pero el panel
 muestra el número que `snap-pac` deja en `/var/log/pacman.log`.
 
+### Snapshots
+
+`Mod+Shift+H` (o **Snapshots de Noga** en el lanzador) abre **Noga Snapshots**. La
+lista se lee de `/run/noga-system/snapshots.json`, que
+`noga-snapshots-cache.timer` refresca cada 5 minutos sin pedir contraseña. Si la
+caché todavía no existe, el panel ofrece consultarla una vez con `pkexec`.
+
+- **Crear**: añade un snapshot manual con descripción.
+- **Restaurar /etc**: restaura solo los archivos de configuración de `/etc`
+  cambiados desde el snapshot, ejecutando `snapper undochange N..0 <archivos>`, y
+  **antes crea un snapshot de seguridad** para poder deshacer la restauración.
+  No reinicies mientras corre; al terminar, reinicia para comprobar el resultado.
+  Para revertir todo el sistema existe `--scope all`, pero snapper lo desaconseja:
+  para eso conviene arrancar el snapshot completo desde GRUB.
+- **Limpieza automática**: conserva los últimos 5, 10, 20 o 30 snapshots y nunca
+  borra el más antiguo, el más reciente, los importantes, los activos ni los pares
+  pre/post. El panel muestra cuántos se borrarían antes de confirmar.
+- **Selección manual**: casillas por snapshot para elegir exactamente qué borrar;
+  los snapshots protegidos muestran un candado y no se pueden seleccionar. Los pares
+  pre/post se seleccionan y borran juntos.
+- **Borrar**: elimina uno o varios snapshots de forma permanente.
+
+Restaurar aquí revierte archivos, no el arranque. Para volver a un snapshot
+completo, reinicia y elige la entrada de snapshots que genera `grub-btrfs` en el
+menú de GRUB.
+
+```bash
+noga-system snapshots                  # necesita root
+sudo noga-system snapshots --cache
+sudo noga-system snapshot-create --description "antes de actualizar"
+sudo noga-system snapshot-delete 12 13
+sudo noga-system snapshot-cleanup --keep 10 --dry-run
+sudo noga-system snapshot-cleanup --keep 10
+sudo noga-system snapshot-restore 12
+```
+
 ### Cheatsheet de Umbriel
 
 El overlay de atajos está desactivado al arrancar para no tapar el escritorio

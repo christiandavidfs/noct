@@ -4,5 +4,6 @@ config_version = 20
 enabled = [
     "noct/effects",
     "rakia/boot",
-    "rakia/system"
+    "rakia/system",
+    "rakia/snapshots"
 ]

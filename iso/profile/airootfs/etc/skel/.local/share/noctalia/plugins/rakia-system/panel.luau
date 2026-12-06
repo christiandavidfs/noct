@@ -1,7 +1,7 @@
 --!nonstrict
 -- Rakia System: estado del sistema, actualizaciones y reinicio pendiente.
 
-local SYS = "noga-system"
+local SYS = noctalia.fileExists("/usr/local/bin/noga-system") and "/usr/local/bin/noga-system" or "noga-system"
 local data = nil
 local updates = nil
 local status = ""
@@ -395,16 +395,29 @@ local function securityCard()
     children[#children + 1] = muted(tr("security.firmware." .. secure.firmware), 10)
   end
 
-  local snapshot = data.last_update and data.last_update.snapshot
-  children[#children + 1] = ui.row({ gap = 8, justify = "space_between", align = "center" }, {
+  local snapshotInfo = data.snapshots
+  local snapshot = snapshotInfo and snapshotInfo.latest
+  if snapshot == nil then
+    snapshot = data.last_update and data.last_update.snapshot
+  end
+  local snapshotText = snapshot and ("#" .. tostring(snapshot)) or tr("security.snapshot_none")
+  if snapshotInfo and snapshotInfo.count then
+    snapshotText = snapshotText .. " · " .. tr("security.snapshot_count", { count = snapshotInfo.count })
+  end
+  children[#children + 1] = ui.row({
+    gap = 8,
+    justify = "space_between",
+    align = "center",
+    onClick = "openSnapshots",
+    tooltip = tr("security.open_snapshots"),
+  }, {
     ui.row({ gap = 6, align = "center" }, {
       ui.glyph({ name = "history", size = 14, color = "on_surface/0.6" }),
       ui.label({ text = tr("security.snapshot"), fontSize = 11 }),
     }),
-    ui.label({
-      text = snapshot and ("#" .. tostring(snapshot)) or tr("security.snapshot_none"),
-      fontSize = 11,
-      color = "on_surface/0.7",
+    ui.row({ gap = 2, align = "center" }, {
+      ui.label({ text = snapshotText, fontSize = 11, color = "on_surface/0.7" }),
+      ui.glyph({ name = "chevron-right", size = 13, color = "on_surface/0.45" }),
     }),
   })
 
@@ -452,12 +465,13 @@ local function render()
   end
 
   rows[#rows + 1] = ui.scroll({ flexGrow = 1, gap = 10 }, body)
+  rows[#rows + 1] = muted(tr("panel.scroll_hint"), 10)
 
   if status ~= "" then
     rows[#rows + 1] = ui.label({ text = status, fontSize = 11, color = "on_surface/0.7", maxLines = 2 })
   end
 
-  panel.render(ui.column({ padding = 14, gap = 8 }, rows))
+  panel.render(ui.column({ padding = 14, gap = 8, flexGrow = 1 }, rows))
 end
 
 function closePanel()
@@ -548,6 +562,10 @@ end
 
 function openBoot()
   noctalia.togglePanel("rakia/boot:panel")
+end
+
+function openSnapshots()
+  noctalia.togglePanel("rakia/snapshots:panel")
 end
 
 function askReboot()
