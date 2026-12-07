@@ -91,6 +91,8 @@ impacto, no por dificultad.
       una instalación remota con `SigLevel = Required DatabaseOptional`.
 - [ ] Configurar e importar la clave en el sistema instalado de la VM y probar un
       `pacman -Syu` real.
+- [x] CI que construye los paquetes `[rakia]` y el repositorio en un contenedor
+      Arch, con artefactos descargables.
 - [ ] CI que construya la ISO en cada tag y haga **smoke test en QEMU**: arranque BIOS y
       UEFI, llegada al escritorio, instalación desatendida y arranque del sistema instalado.
 - [x] `shellcheck`, `clippy`, `cargo test` y `bash -n` en CI.

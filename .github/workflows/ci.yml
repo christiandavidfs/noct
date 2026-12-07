@@ -6,6 +6,25 @@ on:
   pull_request:
 
 jobs:
+  packages:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install packaging tools
+        run: pacman -Syu --noconfirm --needed base-devel git rust
+      - name: Build Rakia packages
+        run: |
+          useradd -m builder
+          chown -R builder .
+          su builder -c "cd '$PWD' && ./packaging/build.sh"
+      - name: Upload repository artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rakia-packages
+          path: packaging/repo/x86_64/
+
   test:
     runs-on: ubuntu-latest
     steps:
