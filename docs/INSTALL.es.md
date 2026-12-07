@@ -450,34 +450,42 @@ Para quitar el tema de GRUB, borra `GRUB_THEME` y `GRUB_FONT` de
 
 ### Repositorio de Rakia
 
+El instalador de la ISO ya añade `[rakia]` e importa la clave; los pasos de abajo son para sistemas ya instalados o para probar el repo a mano.
+
 La ISO instala los paquetes locales de Rakia y deja sus archivos bajo pacman.
 Para recibir actualizaciones en un sistema ya instalado, añade el repositorio a
 `/etc/pacman.conf`:
 
 ```ini
 [rakia]
-SigLevel = Optional TrustAll
+SigLevel = Required DatabaseOptional
 Server = https://christiandavidfs.github.io/noct/repo/$arch
 ```
 
+Importa la clave pública y sincroniza:
+
 ```bash
+sudo pacman-key --add /usr/share/rakia/keys/rakia-repo.asc
+sudo pacman-key --lsign-key 31FC8F4B22F19C5775AD9BDE67C2564FA94F61AC
 sudo pacman -Sy
 sudo pacman -S rakia-desktop
 ```
 
-Mientras el repositorio no esté publicado, se puede probar en local:
+`rakia-tools` incluye la clave en `/usr/share/rakia/keys/rakia-repo.asc`. La
+clave privada no está en el repositorio: vive en el `GNUPGHOME` del firmante
+(`~/.gnupg-noga-repo` por defecto) y hay que respaldarla.
+
+Para probar el repo local antes de publicarlo:
 
 ```bash
 cd ~/repos/noct
 ./packaging/build.sh
-printf '[rakia-local]\nSigLevel = Optional TrustAll\nServer = file://%s/packaging/repo/$arch\n' "$PWD" | sudo tee -a /etc/pacman.conf
+sudo pacman-key --add packaging/keys/rakia-repo.asc
+sudo pacman-key --lsign-key 31FC8F4B22F19C5775AD9BDE67C2564FA94F61AC
+printf '[rakia-local]\nSigLevel = Required DatabaseOptional\nServer = file://%s/packaging/repo/$arch\n' "$PWD" | sudo tee -a /etc/pacman.conf
 sudo pacman -Sy
 sudo pacman -S rakia-desktop
 ```
-
-El repositorio todavía no está firmado: `TrustAll` es temporal. Cuando se
-publique la clave habrá que pasar a `SigLevel = Required DatabaseOptional` e
-importar la clave con `pacman-key`.
 
 Paquetes:
 

@@ -33,6 +33,8 @@ package() {
 
   install -Dm644 "$src/iso/profile/airootfs/usr/share/rakia/switcher/shell.qml" \
     "$pkgdir/usr/share/rakia/switcher/shell.qml"
+  install -Dm644 "$src/packaging/keys/rakia-repo.asc" \
+    "$pkgdir/usr/share/rakia/keys/rakia-repo.asc"
 
   install -d "$pkgdir/usr/share/rakia/noctalia/plugins"
   cp -a "$skel/.local/share/noctalia/plugins/rakia-boot" \

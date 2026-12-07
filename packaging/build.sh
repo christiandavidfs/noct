@@ -36,6 +36,7 @@ export RAKIA_SRC="$REPO_DIR"
 makepkg_args=(-f --nocheck --nodeps --noconfirm)
 repo_add_args=()
 if [[ -n "${RAKIA_GPG_KEY:-}" ]]; then
+  export GNUPGHOME="${RAKIA_GNUPGHOME:-$HOME/.gnupg-noga-repo}"
   export GPGKEY="$RAKIA_GPG_KEY"
   makepkg_args+=(--sign)
   repo_add_args+=(--sign --key "$RAKIA_GPG_KEY")
@@ -48,11 +49,18 @@ for package in "${PACKAGES[@]}"; do
     rm -rf -- pkg src
     makepkg "${makepkg_args[@]}"
     cp -f -- ./*.pkg.tar.zst "$OUT/"
+    if compgen -G './*.pkg.tar.zst.sig' >/dev/null; then
+      cp -f -- ./*.pkg.tar.zst.sig "$OUT/"
+    fi
   )
 done
 
 rm -f -- "$OUT"/rakia.db* "$OUT"/rakia.files*
 repo-add "${repo_add_args[@]}" "$OUT/rakia.db.tar.gz" "$OUT"/*.pkg.tar.zst
+
+if [[ -f "$REPO_DIR/packaging/keys/rakia-repo.asc" ]]; then
+  install -m644 "$REPO_DIR/packaging/keys/rakia-repo.asc" "$OUT/rakia-repo.asc"
+fi
 
 printf '\nRepositorio listo: %s\n' "$OUT"
 printf 'Paquetes:\n'

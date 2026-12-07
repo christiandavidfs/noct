@@ -87,8 +87,10 @@ impacto, no por dificultad.
 - [x] **Repo `[rakia]`**: `rakia-tools`, `rakia-branding`, `rakia-config`,
       `noct-bin` y `rakia-desktop`; la ISO instala los paquetes locales y deja los
       archivos bajo pacman.
-- [ ] Publicar el repo en GitHub Pages, firmarlo y configurarlo en sistemas
-      instalados.
+- [x] Firmar paquetes y base de datos, publicar el repo en GitHub Pages y probar
+      una instalación remota con `SigLevel = Required DatabaseOptional`.
+- [ ] Configurar e importar la clave en el sistema instalado de la VM y probar un
+      `pacman -Syu` real.
 - [ ] CI que construya la ISO en cada tag y haga **smoke test en QEMU**: arranque BIOS y
       UEFI, llegada al escritorio, instalación desatendida y arranque del sistema instalado.
 - [x] `shellcheck`, `clippy`, `cargo test` y `bash -n` en CI.

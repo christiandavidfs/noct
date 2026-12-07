@@ -16,6 +16,8 @@ UEFI=0
 KVM=1
 DISPLAY_MODE=gtk
 BOOT_ORDER=d
+DAEMONIZE=0
+VGA=std
 MEMORY=4096
 CPUS=4
 
@@ -28,6 +30,8 @@ Uso: test-qemu.sh [opciones]
   --uefi          arranca con OVMF (requiere edk2-ovmf)
   --vnc           muestra la VM por VNC en 127.0.0.1:1 (gvncviewer)
   --disk-boot     arranca primero el disco instalado (no la ISO)
+  --daemonize     deja QEMU en segundo plano (usar con --vnc)
+  --vga TIPO      tarjeta gráfica: std, virtio, qxl (por defecto std)
   --no-kvm        usa emulación TCG (lento; para depurar)
   --memory MB     RAM en MB (por defecto 4096)
   --cpus N        vCPUs (por defecto 4)
@@ -42,6 +46,8 @@ while (($#)); do
     --uefi) UEFI=1; shift ;;
     --vnc) DISPLAY_MODE=vnc; shift ;;
     --disk-boot) BOOT_ORDER=c; shift ;;
+    --daemonize) DAEMONIZE=1; shift ;;
+    --vga) VGA="$2"; shift 2 ;;
     --no-kvm) KVM=0; shift ;;
     --memory) MEMORY="$2"; shift 2 ;;
     --cpus) CPUS="$2"; shift 2 ;;
@@ -72,7 +78,7 @@ args=(
   -cdrom "$ISO"
   -device qemu-xhci
   -device usb-tablet
-  -vga std
+  -vga "$VGA"
   -name "Noga Linux (QEMU)"
   -netdev user,id=net0
   -device virtio-net-pci,netdev=net0
@@ -117,6 +123,14 @@ if ((UEFI)); then
     -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
     -drive "if=pflash,format=raw,file=$VARS"
   )
+fi
+
+if ((DAEMONIZE)); then
+  if [[ "$DISPLAY_MODE" != vnc ]]; then
+    printf '--daemonize requiere --vnc.\n' >&2
+    exit 1
+  fi
+  args+=(-daemonize -pidfile "$BUILD_DIR/qemu.pid")
 fi
 
 if [[ -n "$DISK" ]]; then
