@@ -166,10 +166,7 @@ impl Lexer {
         // Consume el `"` de apertura.
         self.bump();
         let mut out = String::new();
-        loop {
-            let Some(ch) = self.bump() else {
-                break;
-            };
+        while let Some(ch) = self.bump() {
             if ch == '"' {
                 let mut matched = 0usize;
                 while matched < hashes && self.peek() == Some('#') {
