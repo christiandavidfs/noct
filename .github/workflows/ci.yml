@@ -157,7 +157,8 @@ jobs:
       - name: Prepare noct for the live ISO
         run: |
           mkdir -p target/release
-          bsdtar -xOf packaging/repo/x86_64/noct-bin-*.pkg.tar.zst usr/local/bin/noct > target/release/noct
+          pkg=$(find packaging/repo/x86_64 -maxdepth 1 -name 'noct-bin-*.pkg.tar.zst' ! -name '*-debug-*' -print -quit)
+          bsdtar -xOf "$pkg" usr/local/bin/noct > target/release/noct
           chmod +x target/release/noct
       - name: Build ISO
         run: ./iso/build.sh

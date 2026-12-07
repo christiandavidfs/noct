@@ -8,6 +8,7 @@ url="https://github.com/christiandavidfs/noct"
 license=('MIT')
 depends=('gcc-libs')
 provides=('noct')
+options=('!debug')
 source=()
 sha256sums=()
 
