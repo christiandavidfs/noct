@@ -93,8 +93,10 @@ impacto, no por dificultad.
       `pacman -Syu` real.
 - [x] CI que construye los paquetes `[rakia]` y el repositorio en un contenedor
       Arch, con artefactos descargables.
-- [ ] CI que construya la ISO en cada tag y haga **smoke test en QEMU**: arranque BIOS y
-      UEFI, llegada al escritorio, instalación desatendida y arranque del sistema instalado.
+- [x] Workflow de CI que construye la ISO en tags/manual con la imagen CachyOS y
+      la sube como artefacto.
+- [ ] **Smoke test en QEMU** en CI: arranque BIOS y UEFI, llegada al escritorio,
+      instalación desatendida y arranque del sistema instalado.
 - [x] `shellcheck`, `clippy`, `cargo test` y `bash -n` en CI.
 - [ ] `build.sh --check` dentro de un contenedor Arch/CachyOS en CI.
 - [ ] Versionado por fecha, changelog y notas de release generadas.
@@ -141,8 +143,11 @@ Marcar solo después de verificarlas en una VM con btrfs o en un disco secundari
       archivos quedan bajo pacman (`pacman -Qo /usr/local/bin/noga-system`).
 - [ ] `pacman -Syu` actualiza `rakia-tools`/`rakia-branding` sin tocar
       configuraciones de usuario.
-- [ ] El repo remoto de GitHub Pages responde y `pacman -Sy` lo ve.
-- [ ] Firmar paquetes y repo, importar la clave y cambiar `TrustAll`.
+- [x] Repo remoto de GitHub Pages responde y `pacman -Sy` lo ve.
+- [x] Paquetes y base de datos firmados; clave pública en `rakia-tools`.
+- [ ] CI de paquetes en GitHub Actions.
+- [ ] CI de ISO en tag/manual.
+- [ ] Smoke test de la ISO en QEMU.
 
 ### Apariencia y arranque
 

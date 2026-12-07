@@ -245,7 +245,7 @@ Current status:
 - **Noga System** (`noga-system`, `Mod+Shift+I` or the launcher) gathers updates, kernel, GPU, disk, services, firewall and Secure Boot, warns about a pending restart and opens the update;
 - **Noga Snapshots** (`Mod+Shift+H` or the launcher) lists and creates snapshots, restores `/etc` with a safety snapshot first, offers bulk cleanup and manual selection, and links to booting a snapshot from GRUB;
 - **Rakia appearance**: Plymouth with the Kepler logo, GRUB theme, Inter font, Noto fallback, Papirus icons, Adwaita cursors and freedesktop sounds;
-- **`[rakia]` repo**: `rakia-tools`, `rakia-branding`, `rakia-config`, `noct-bin` and the `rakia-desktop` metapackage to update the desktop with pacman;
+- **`[rakia]` repo**: `rakia-tools`, `rakia-branding`, `rakia-config`, `noct-bin` and the `rakia-desktop` metapackage, signed and published on GitHub Pages, to update the desktop with pacman;
 - a compatibility layer validates and repairs the desktop configuration after Umbriel/Noctalia updates;
 - CachyOS tools included: `cachy-update`, `cachyos-packageinstaller` and `cachyos-kernel-manager`;
 - Brave, Thunar and mousepad included, and pacman already knows the CachyOS repositories;
