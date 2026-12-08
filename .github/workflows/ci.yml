@@ -168,3 +168,33 @@ jobs:
           name: noga-iso
           path: build/iso-out/*.iso*
 
+  iso-nvidia:
+    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+    needs: packages
+    runs-on: ubuntu-latest
+    container:
+      image: cachyos/cachyos:latest
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ISO build tools
+        run: pacman -Syu --noconfirm --needed archiso squashfs-tools libisoburn dosfstools mtools syslinux cachyos-keyring cachyos-mirrorlist
+      - name: Download Rakia packages
+        uses: actions/download-artifact@v4
+        with:
+          name: rakia-packages
+          path: packaging/repo/x86_64
+      - name: Prepare noct for the live ISO
+        run: |
+          mkdir -p target/release
+          pkg=$(find packaging/repo/x86_64 -maxdepth 1 -name 'noct-bin-*.pkg.tar.zst' ! -name '*-debug-*' -print -quit)
+          bsdtar -xOf "$pkg" usr/local/bin/noct > target/release/noct
+          chmod +x target/release/noct
+      - name: Build NVIDIA ISO
+        run: ./iso/build.sh --nvidia
+      - name: Upload NVIDIA ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: noga-nvidia-iso
+          path: build/iso-out/*.iso*
+
