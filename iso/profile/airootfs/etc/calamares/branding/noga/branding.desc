@@ -15,10 +15,10 @@ navigation: widget
 strings:
     productName:         Noga Linux
     shortProductName:    Noga
-    version:             2026.11
-    shortVersion:        2026.11
-    versionedName:       Noga Linux 2026.11
-    shortVersionedName:  Noga 2026.11
+    version:             2026.12
+    shortVersion:        2026.12
+    versionedName:       Noga Linux 2026.12
+    shortVersionedName:  Noga 2026.12
     bootloaderEntryName: Noga
     productUrl:          "https://github.com/christiandavidfs/noct"
     supportUrl:          "https://github.com/christiandavidfs/noct/issues"
