@@ -197,9 +197,15 @@ Current Umbriel versions use space-separated keybind actions:
 
 ```toml
 "Mod+Return" = "spawn kitty"
-"Mod+1" = "workspace-switch 1"
-"Mod+Shift+1" = "window-move-to-workspace 1"
+"Mod+1" = "workspace-switch --index 1"
+"Mod+Shift+1" = "window-move-to-workspace --index 1"
 ```
+
+Umbriel r1890+ treats a bare number as a workspace **name**; positions use
+`--index`. The CachyOS stable package (r1813) still uses the positional form
+(`workspace-switch 1`). Rakia's bindings call `rakia-workspace`, which detects
+the running compositor syntax and targets the keyboard-focused monitor; `noct
+keys migrate` emits the same helper for numeric positions.
 
 Noct and the installer migrate the old colon syntax:
 
@@ -243,6 +249,7 @@ Current status:
 - the five Rakia wallpapers appear in the Noctalia wallpaper picker;
 - **Noga Boot** (`noga-boot`, `Mod+Shift+B` or the launcher) chooses the default kernel for GRUB/systemd-boot, with backup and rollback;
 - **Noga System** (`noga-system`, `Mod+Shift+I` or the launcher) gathers updates, kernel, GPU, disk, services, firewall and Secure Boot, warns about a pending restart and opens the update;
+- **Noga Display** (`Mod+Shift+M` or **Display** inside Noga System) shows an arrangement map and changes resolution, refresh rate, rotation, exact position and monitor order; **System → Display** also chooses the default monitor for new windows;
 - **Noga Snapshots** (`Mod+Shift+H` or the launcher) lists and creates snapshots, restores `/etc` with a safety snapshot first, offers bulk cleanup and manual selection, and links to booting a snapshot from GRUB;
 - **Rakia appearance**: Plymouth with the Kepler logo, GRUB theme, Inter font, Noto fallback, Papirus icons, Adwaita cursors and freedesktop sounds;
 - **`[rakia]` repo**: `rakia-tools`, `rakia-branding`, `rakia-config`, `noct-bin` and the `rakia-desktop` metapackage, signed and published on GitHub Pages, to update the desktop with pacman;

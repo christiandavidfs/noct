@@ -295,6 +295,7 @@ kernel and bootloader with `sbctl` or use a shim; that is outside the current sc
 | Switch windows | `Alt+Tab` / `Alt+Shift+Tab` |
 | Control center | `Mod+S` |
 | Noctalia settings | `Mod+Shift+S` |
+| Display (arrangement) | `Mod+Shift+M` |
 | Wallpaper | `Mod+Shift+Return` |
 | Lock screen | `Mod+Alt+L` |
 | Session menu | `Mod+Shift+Q` |
@@ -382,6 +383,27 @@ noga-system updates --force
 repositories and stores the result in `~/.cache/noga-system`; `--force` ignores the
 cache. The full snapshot list needs root (`pkexec noga-system snapshots`), but the
 panel shows the number `snap-pac` writes to `/var/log/pacman.log`.
+
+### Display panel
+
+`Mod+Shift+M` (or **Display** in the launcher, or **Arrangement and resolution** inside
+Noga System) opens Rakia's display panel. It shows a map with the monitors at their real
+positions and, for each one, lets you:
+
+- change **resolution** and **refresh rate** and apply the mode with a button;
+- change **rotation** (0°, 90°, 180°, 270° and the flipped variants);
+- place it **left, right, above or below** the others;
+- type an **exact position** in logical pixels.
+
+Changes are applied live with `wlr-randr` when available and written to
+`~/.config/umbriel/config.toml`, so they survive reboots. **Noga System → Display** also
+chooses the **default monitor** for new windows; if that monitor is disconnected, the
+cursor's monitor is used.
+
+The panel works with any number of monitors and does not need the community
+`umbriel-monitor-control` plugin. The ISO ships CachyOS's stable Umbriel (r1813), while
+a development host may run r1890+; Rakia abstracts the workspace syntax difference with
+`rakia-workspace`.
 
 ### Snapshots
 
@@ -545,9 +567,18 @@ Examples:
 ```
 
 `Mod` is Super in a native session. The value is either an Umbriel action name
-(`window-close`, `workspace-switch 2`, `cheatsheet-toggle`, …) or a command starting with
-`spawn`. Run `umbriel msg --help` for the action list. Use the table form with
-`repeat = false` for launchers.
+(`window-close`, `cheatsheet-toggle`, …), a command starting with `spawn`, or the
+workspace helper:
+
+```toml
+"Mod+2" = "spawn rakia-workspace switch 2"
+```
+
+Use `rakia-workspace move 2` and `rakia-workspace move-column 2` to move a window or a
+column. The helper picks the right syntax for the running Umbriel version (r1813
+positional, r1890+ `--index`) and targets the keyboard-focused monitor. Run
+`umbriel msg --help` for the action list. Use the table form with `repeat = false` for
+launchers.
 
 For the fallback Niri session, edit **`~/.config/niri/config.kdl`** inside `binds { … }`:
 

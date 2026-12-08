@@ -197,9 +197,16 @@ Las versiones actuales de Umbriel usan acciones de atajo separadas por espacios:
 
 ```toml
 "Mod+Return" = "spawn kitty"
-"Mod+1" = "workspace-switch 1"
-"Mod+Shift+1" = "window-move-to-workspace 1"
+"Mod+1" = "workspace-switch --index 1"
+"Mod+Shift+1" = "window-move-to-workspace --index 1"
 ```
+
+Umbriel r1890+ interpreta un número suelto como **nombre** de workspace; las
+posiciones usan `--index`. El paquete estable de CachyOS (r1813) todavía usa la
+forma posicional (`workspace-switch 1`). Los atajos de Rakia llaman a
+`rakia-workspace`, que detecta la sintaxis del compositor en ejecución y apunta al
+monitor con foco de teclado; `noct keys migrate` emite ese mismo helper para
+posiciones numéricas.
 
 Noct y el instalador migran la sintaxis antigua con dos puntos:
 
@@ -243,6 +250,7 @@ Estado actual:
   monitores y workspaces;
 - **Noga Boot** (`noga-boot`, `Mod+Shift+B` o el lanzador) elige el kernel por defecto de GRUB/systemd-boot, con backup y rollback;
 - **Noga System** (`noga-system`, `Mod+Shift+I` o el lanzador) reúne actualizaciones, kernel, GPU, disco, servicios, firewall y Secure Boot, avisa del reinicio pendiente y abre la actualización;
+- **Noga Display** (`Mod+Shift+M` o **Pantalla** dentro de Noga System) muestra un mapa de disposición y permite cambiar resolución, refresco, rotación, posición exacta y el orden de los monitores; en **Sistema → Pantalla** elegís el monitor por defecto para las ventanas nuevas;
 - **Noga Snapshots** (`Mod+Shift+H` o el lanzador) lista y crea snapshots, restaura `/etc` con un snapshot de seguridad previo, ofrece limpieza masiva y selección manual, y enlaza con el arranque de snapshots de GRUB;
 - **Apariencia Rakia**: Plymouth con el logo Kepler, tema de GRUB, fuente Inter, Noto como respaldo, iconos Papirus, cursores Adwaita y sonidos freedesktop;
 - **Repo `[rakia]`**: paquetes `rakia-tools`, `rakia-branding`, `rakia-config`, `noct-bin` y el metapaquete `rakia-desktop`, firmados y publicados en GitHub Pages, para actualizar el escritorio con pacman;

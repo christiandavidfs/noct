@@ -67,7 +67,8 @@ impacto, no por dificultad.
 - [x] Impresión: `cups` con socket habilitado y `system-config-printer`.
 - [ ] Bluetooth con interfaz (Noctalia) y emparejamiento probado.
 - [ ] Optimus/`prime-run` documentado y probado en portátil híbrido.
-- [ ] Matriz de pruebas: Intel, AMD, NVIDIA, Wi-Fi, Ethernet, suspend/lid.
+- [ ] Matriz de pruebas: Intel, AMD, NVIDIA, Wi-Fi, Ethernet, suspend/lid,
+      monitores (dos y tres).
 
 ## Fase 5 — Pulido
 
@@ -78,6 +79,9 @@ impacto, no por dificultad.
 - [x] Documentación offline en `/usr/share/doc/noga` (README, INSTALL, ROADMAP).
 - [x] **Alt+Tab global**: HUD 3D con todas las ventanas de todos los monitores y
       workspaces, orden por uso reciente y salto directo (Quickshell).
+- [x] **Panel de pantalla** (**Noga Display**, `Mod+Shift+M`): mapa de disposición,
+      resolución, refresco, rotación, posición exacta y monitor por defecto para las
+      ventanas nuevas.
 - [x] Fuentes Inter/Noto, iconos Papirus, cursores Adwaita, sonidos freedesktop y
       OSD coherente con el tema de Noctalia.
 - [x] Fondos propios (orbital, chrome, particles, Kepler) y pantalla de bienvenida.
