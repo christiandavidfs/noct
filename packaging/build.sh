@@ -63,6 +63,7 @@ done
 
 rm -f -- "$OUT"/rakia.db* "$OUT"/rakia.files*
 repo-add "${repo_add_args[@]}" "$OUT/rakia.db.tar.gz" "$OUT"/*.pkg.tar.zst
+rm -f -- "$OUT"/*.old
 
 if [[ -f "$REPO_DIR/packaging/keys/rakia-repo.asc" ]]; then
   install -m644 "$REPO_DIR/packaging/keys/rakia-repo.asc" "$OUT/rakia-repo.asc"
