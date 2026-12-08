@@ -132,7 +132,8 @@ Marcar solo después de verificarlas en una VM con btrfs o en un disco secundari
 
 ### Paneles y acciones
 
-- [ ] Atajos `Mod+Shift+B`, `Mod+Shift+I` y `Mod+Shift+H`.
+- [ ] Atajos `Mod+Shift+B`, `Mod+Shift+I`, `Mod+Shift+H` y `Mod+Shift+M`.
+- [ ] Panel de pantalla y monitor por defecto en la ISO instalada (Umbriel r1813).
 - [ ] Scroll y barra visible en Noga System y Noga Snapshots con contenido largo.
 - [ ] **Actualizar** abre `cachy-update`; **Reiniciar** pide confirmación;
       **Cambiar kernel** abre Noga Boot.
@@ -148,6 +149,7 @@ Marcar solo después de verificarlas en una VM con btrfs o en un disco secundari
 - [ ] `pacman -Syu` actualiza `rakia-tools`/`rakia-branding` sin tocar
       configuraciones de usuario.
 - [x] Repo remoto de GitHub Pages responde y `pacman -Sy` lo ve.
+- [x] Atajos de workspace compatibles con Umbriel r1813 (selector posicional) y r1890+ (`--index`) mediante `rakia-workspace`.
 - [x] Paquetes y base de datos firmados; clave pública en `rakia-tools`.
 - [ ] CI de paquetes en GitHub Actions.
 - [ ] CI de ISO en tag/manual.
@@ -171,7 +173,7 @@ Marcar solo después de verificarlas en una VM con btrfs o en un disco secundari
       funcionan tras el primer arranque.
 - [ ] Instalar con btrfs y verificar que el timer existe, arranca y llena la caché.
 - [ ] Revalidar LUKS2 + GRUB con los cambios nuevos.
-- [ ] Hardware real: Wi-Fi, suspensión, brillo y dos monitores.
+- [ ] Hardware real: Wi-Fi, suspensión, brillo y dos/tres monitores.
 
 ### Bloqueado
 
