@@ -3,10 +3,13 @@
 
 local SYS = noctalia.fileExists("/usr/local/bin/noga-system") and "/usr/local/bin/noga-system" or "noga-system"
 local data = nil
+local display = nil
 local updates = nil
 local status = ""
 local busy = false
 local checking = false
+local displayLoading = false
+local displayBusy = false
 local showAllUpdates = false
 local showAllFailed = false
 local confirmReboot = false
@@ -424,6 +427,123 @@ local function securityCard()
   return section(tr("security.title"), "lock", children)
 end
 
+local function displayCard()
+  local children = {}
+  local list = display and display.outputs or nil
+  local default = display and display.default
+
+  children[#children + 1] = ui.label({
+    text = tr("display.hint"),
+    fontSize = 11,
+    color = "on_surface/0.6",
+    maxLines = 4,
+  })
+
+  if list == nil then
+    children[#children + 1] = muted(tr("display.loading"), 11)
+    return section(tr("display.title"), "monitor", children)
+  end
+
+  if #list == 0 then
+    children[#children + 1] = muted(tr("display.none"), 11)
+  end
+
+  for index, output in ipairs(list) do
+    local active = default == output.name
+    local marks = {}
+    if output.focused then
+      marks[#marks + 1] = tr("display.focused")
+    end
+    if output.width and output.height then
+      marks[#marks + 1] = string.format("%dx%d", output.width, output.height)
+    end
+    local model = (output.model ~= nil and output.model ~= "") and output.model or output.label or ""
+    local text = (active and "●  " or "○  ") .. output.name
+    if model ~= "" then
+      text = text .. " · " .. model
+    end
+    if #marks > 0 then
+      text = text .. "  (" .. table.concat(marks, ", ") .. ")"
+    end
+    children[#children + 1] = ui.row({ gap = 4, align = "center" }, {
+      ui.button({
+        text = text,
+        variant = active and "primary" or "ghost",
+        contentAlign = "start",
+        controlSize = "sm",
+        enabled = not displayBusy and output.enabled ~= false,
+        onClick = function()
+          setDefaultOutput(output.name)
+        end,
+      }),
+      ui.button({
+        glyph = "chevron-left",
+        variant = "ghost",
+        controlSize = "sm",
+        tooltip = tr("display.move_left"),
+        enabled = not displayBusy and index > 1,
+        onClick = function()
+          moveOutput(output.name, -1)
+        end,
+      }),
+      ui.button({
+        glyph = "chevron-right",
+        variant = "ghost",
+        controlSize = "sm",
+        tooltip = tr("display.move_right"),
+        enabled = not displayBusy and index < #list,
+        onClick = function()
+          moveOutput(output.name, 1)
+        end,
+      }),
+    })
+  end
+
+  local connected = false
+  for _, output in ipairs(list) do
+    if output.name == default then
+      connected = true
+    end
+  end
+  if default ~= nil and not connected then
+    children[#children + 1] = ui.label({
+      text = tr("display.disconnected", { name = default }),
+      fontSize = 10,
+      color = "on_surface/0.7",
+      maxLines = 2,
+    })
+  end
+
+  if default ~= nil then
+    children[#children + 1] = ui.button({
+      text = tr("display.follow_cursor"),
+      variant = "outline",
+      controlSize = "sm",
+      enabled = not displayBusy,
+      onClick = function()
+        setDefaultOutput(nil)
+      end,
+    })
+  else
+    children[#children + 1] = muted(tr("display.follow_cursor_active"), 10)
+  end
+
+  children[#children + 1] = ui.button({
+    text = tr("display.open_arrangement"),
+    variant = "outline",
+    controlSize = "sm",
+    onClick = function()
+      noctalia.togglePanel("rakia/system:display")
+    end,
+  })
+
+  if displayBusy then
+    children[#children + 1] = muted(tr("display.applying"), 10)
+  end
+
+  return section(tr("display.title"), "monitor", children)
+end
+
 local function render()
   local rows = {}
   local osInfo = (data and data.os) or {}
@@ -459,6 +579,7 @@ local function render()
     body[#body + 1] = updatesCard()
     body[#body + 1] = systemCard()
     body[#body + 1] = kernelCard()
+    body[#body + 1] = displayCard()
     body[#body + 1] = hardwareCard()
     body[#body + 1] = servicesCard()
     body[#body + 1] = securityCard()
@@ -503,10 +624,102 @@ function reload()
     updates = data.updates
     busy = false
     render()
+    loadDisplay()
     if updates == nil or (updates.age or 999999) > 1800 then
       checkUpdates()
     end
   end)
+end
+
+function loadDisplay()
+  if displayLoading then
+    return
+  end
+  displayLoading = true
+  run({ SYS, "--json", "outputs" }, function(ok, out)
+    displayLoading = false
+    if ok then
+      local decoded = decode(out)
+      if type(decoded) == "table" then
+        display = decoded
+      end
+    end
+    render()
+  end)
+end
+
+function setDefaultOutput(name)
+  if displayBusy then
+    return
+  end
+  displayBusy = true
+  status = ""
+  render()
+  local args = { SYS, "--json", "default-output" }
+  if name == nil then
+    args[#args + 1] = "--clear"
+  else
+    args[#args + 1] = name
+  end
+  run(args, function(ok, out)
+    displayBusy = false
+    if ok then
+      local decoded = decode(out)
+      if type(decoded) == "table" then
+        display = decoded
+      end
+      status = tr(name ~= nil and "display.applied" or "display.cleared", { name = name or "" })
+    else
+      status = tr("panel.error", { message = out })
+    end
+    render()
+  end)
+end
+
+function applyOutputOrder(names)
+  if displayBusy then
+    return
+  end
+  displayBusy = true
+  status = ""
+  render()
+  local args = { SYS, "--json", "arrange-outputs" }
+  for _, name in ipairs(names) do
+    args[#args + 1] = name
+  end
+  run(args, function(ok, out)
+    displayBusy = false
+    if ok then
+      local decoded = decode(out)
+      if type(decoded) == "table" then
+        display = decoded
+      end
+      status = tr("display.order_applied")
+    else
+      status = tr("panel.error", { message = out })
+    end
+    render()
+  end)
+end
+
+function moveOutput(name, delta)
+  if displayBusy or display == nil then
+    return
+  end
+  local names = {}
+  local index = nil
+  for position, output in ipairs(display.outputs or {}) do
+    names[#names + 1] = output.name
+    if output.name == name then
+      index = position
+    end
+  end
+  local target = (index or 0) + delta
+  if index == nil or target < 1 or target > #names then
+    return
+  end
+  names[index], names[target] = names[target], names[index]
+  applyOutputOrder(names)
 end
 
 function refreshUpdates()

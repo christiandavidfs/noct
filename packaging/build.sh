@@ -33,6 +33,11 @@ fi
 mkdir -p "$OUT"
 export RAKIA_SRC="$REPO_DIR"
 
+# Una compilación local puede dejar paquetes de versiones anteriores en los
+# directorios de makepkg y en el repo. La ISO instala con `pacman -U` todos los
+# *.pkg.tar.zst del repo, así que hay que dejar únicamente la versión actual.
+rm -f -- "$OUT"/*.pkg.tar.zst "$OUT"/*.pkg.tar.zst.sig
+
 makepkg_args=(-f --nocheck --nodeps --noconfirm)
 repo_add_args=()
 if [[ -n "${RAKIA_GPG_KEY:-}" ]]; then
@@ -47,6 +52,7 @@ for package in "${PACKAGES[@]}"; do
   (
     cd "$REPO_DIR/packaging/$package"
     rm -rf -- pkg src
+    rm -f -- ./*.pkg.tar.zst ./*.pkg.tar.zst.sig
     makepkg "${makepkg_args[@]}"
     cp -f -- ./*.pkg.tar.zst "$OUT/"
     if compgen -G './*.pkg.tar.zst.sig' >/dev/null; then

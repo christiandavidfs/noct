@@ -7,7 +7,7 @@
 files = []
 
 [include.optional]
-files = ["noct/effects.toml", "noctalia.toml"]
+files = ["noct/display.toml", "noct/effects.toml", "noctalia.toml"]
 
 [events]
 lid_close = "rakia-lid close"
@@ -76,15 +76,15 @@ default_extent_fraction = 0.5
 "Mod+BracketLeft" = "window-consume-or-expel-left"
 "Mod+BracketRight" = "window-consume-or-expel-right"
 "Mod+C" = "column-center"
-"Mod+Ctrl+1" = "column-move-to-workspace 1"
-"Mod+Ctrl+2" = "column-move-to-workspace 2"
-"Mod+Ctrl+3" = "column-move-to-workspace 3"
-"Mod+Ctrl+4" = "column-move-to-workspace 4"
-"Mod+Ctrl+5" = "column-move-to-workspace 5"
-"Mod+Ctrl+6" = "column-move-to-workspace 6"
-"Mod+Ctrl+7" = "column-move-to-workspace 7"
-"Mod+Ctrl+8" = "column-move-to-workspace 8"
-"Mod+Ctrl+9" = "column-move-to-workspace 9"
+"Mod+Ctrl+1" = { action = "spawn rakia-workspace move-column 1", repeat = false }
+"Mod+Ctrl+2" = { action = "spawn rakia-workspace move-column 2", repeat = false }
+"Mod+Ctrl+3" = { action = "spawn rakia-workspace move-column 3", repeat = false }
+"Mod+Ctrl+4" = { action = "spawn rakia-workspace move-column 4", repeat = false }
+"Mod+Ctrl+5" = { action = "spawn rakia-workspace move-column 5", repeat = false }
+"Mod+Ctrl+6" = { action = "spawn rakia-workspace move-column 6", repeat = false }
+"Mod+Ctrl+7" = { action = "spawn rakia-workspace move-column 7", repeat = false }
+"Mod+Ctrl+8" = { action = "spawn rakia-workspace move-column 8", repeat = false }
+"Mod+Ctrl+9" = { action = "spawn rakia-workspace move-column 9", repeat = false }
 "Mod+Ctrl+End" = "column-move-to-last"
 "Mod+Ctrl+H" = "column-move-left"
 "Mod+Ctrl+Home" = "column-move-to-first"
@@ -120,6 +120,7 @@ default_extent_fraction = 0.5
 "Mod+Shift+Return" = "spawn noct msg panel-toggle wallpaper"
 "Mod+Shift+B" = "spawn noctalia msg panel-toggle rakia/boot:panel"
 "Mod+Shift+I" = "spawn noctalia msg panel-toggle rakia/system:panel"
+"Mod+Shift+M" = { action = "spawn noctalia msg panel-toggle rakia/system:display", repeat = false }
 "Mod+Shift+H" = "spawn noctalia msg panel-toggle rakia/snapshots:panel"
 "Mod+Shift+S" = "spawn noct msg settings-toggle"
 "Mod+Shift+V" = "window-focus-switch-floating"
@@ -178,24 +179,24 @@ default_extent_fraction = 0.5
 "Mod+WheelUp" = "window-focus-left"
 "Mod+WheelDown" = "window-focus-right"
 "Mod+O" = { action = "overview-toggle", repeat = false }
-"Mod+1" = "workspace-switch 1"
-"Mod+2" = "workspace-switch 2"
-"Mod+3" = "workspace-switch 3"
-"Mod+4" = "workspace-switch 4"
-"Mod+5" = "workspace-switch 5"
-"Mod+6" = "workspace-switch 6"
-"Mod+7" = "workspace-switch 7"
-"Mod+8" = "workspace-switch 8"
-"Mod+9" = "workspace-switch 9"
-"Mod+Shift+1" = "window-move-to-workspace 1"
-"Mod+Shift+2" = "window-move-to-workspace 2"
-"Mod+Shift+3" = "window-move-to-workspace 3"
-"Mod+Shift+4" = "window-move-to-workspace 4"
-"Mod+Shift+5" = "window-move-to-workspace 5"
-"Mod+Shift+6" = "window-move-to-workspace 6"
-"Mod+Shift+7" = "window-move-to-workspace 7"
-"Mod+Shift+8" = "window-move-to-workspace 8"
-"Mod+Shift+9" = "window-move-to-workspace 9"
+"Mod+1" = { action = "spawn rakia-workspace switch 1", repeat = false }
+"Mod+2" = { action = "spawn rakia-workspace switch 2", repeat = false }
+"Mod+3" = { action = "spawn rakia-workspace switch 3", repeat = false }
+"Mod+4" = { action = "spawn rakia-workspace switch 4", repeat = false }
+"Mod+5" = { action = "spawn rakia-workspace switch 5", repeat = false }
+"Mod+6" = { action = "spawn rakia-workspace switch 6", repeat = false }
+"Mod+7" = { action = "spawn rakia-workspace switch 7", repeat = false }
+"Mod+8" = { action = "spawn rakia-workspace switch 8", repeat = false }
+"Mod+9" = { action = "spawn rakia-workspace switch 9", repeat = false }
+"Mod+Shift+1" = { action = "spawn rakia-workspace move 1", repeat = false }
+"Mod+Shift+2" = { action = "spawn rakia-workspace move 2", repeat = false }
+"Mod+Shift+3" = { action = "spawn rakia-workspace move 3", repeat = false }
+"Mod+Shift+4" = { action = "spawn rakia-workspace move 4", repeat = false }
+"Mod+Shift+5" = { action = "spawn rakia-workspace move 5", repeat = false }
+"Mod+Shift+6" = { action = "spawn rakia-workspace move 6", repeat = false }
+"Mod+Shift+7" = { action = "spawn rakia-workspace move 7", repeat = false }
+"Mod+Shift+8" = { action = "spawn rakia-workspace move 8", repeat = false }
+"Mod+Shift+9" = { action = "spawn rakia-workspace move 9", repeat = false }
 "Mod+Shift+Space" = { action = "window-move-to-scratchpad", repeat = false }
 "Mod+Space" = "scratchpad-toggle"
 "Mod+Ctrl+Space" = { action = "window-restore-from-scratchpad", repeat = false }

@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Rakia Workspace: cambia de workspace en el monitor con foco de teclado.
+
+Umbriel resuelve `--index` en el monitor bajo el cursor. Para atajos de teclado
+eso puede mover una ventana al otro monitor cuando el puntero está aparcado
+allí. Este helper resuelve el monitor con foco de teclado y le pasa `--output`.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+ACTIONS = {
+    "switch": "workspace-switch",
+    "move": "window-move-to-workspace",
+    "move-column": "column-move-to-workspace",
+}
+
+
+def run(args: list[str]) -> subprocess.CompletedProcess[str] | None:
+    try:
+        return subprocess.run(args, text=True, capture_output=True, timeout=5, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def umbriel() -> str | None:
+    return shutil.which("umbriel")
+
+
+def focused_output(exe: str) -> str | None:
+    result = run([exe, "outputs", "--json"])
+    if result is None or result.returncode != 0:
+        return None
+    try:
+        outputs = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        return None
+    for output in outputs if isinstance(outputs, list) else []:
+        if output.get("focused") and output.get("enabled"):
+            return output.get("name")
+    return None
+
+
+def supports_index_selector(exe: str) -> bool:
+    result = run([exe, "msg", "--help"])
+    return result is not None and result.returncode == 0 and "--index" in (result.stdout or "")
+
+
+def main() -> int:
+    if len(sys.argv) != 3 or sys.argv[1] not in ACTIONS:
+        print("uso: rakia-workspace {switch|move|move-column} <1-64>", file=sys.stderr)
+        return 2
+    number = sys.argv[2]
+    if not number.isdigit() or not 1 <= int(number) <= 64:
+        print(f"rakia-workspace: posición inválida: {number}", file=sys.stderr)
+        return 2
+    exe = umbriel()
+    if exe is None:
+        print("rakia-workspace: no se encontró umbriel", file=sys.stderr)
+        return 1
+
+    # Umbriel r1890+ renamed the positional selector: a bare number is a name
+    # and positions use --index. Older releases (the CachyOS package) only take
+    # the positional index, so detect the syntax from the CLI help.
+    args = [exe, "msg", ACTIONS[sys.argv[1]]]
+    if supports_index_selector(exe):
+        args += ["--index", number]
+    else:
+        args += [number]
+    output = focused_output(exe)
+    if output:
+        args += ["--output", output]
+    if os.environ.get("RAKIA_WORKSPACE_DRY_RUN"):
+        print(" ".join(args))
+        return 0
+
+    result = run(args)
+    if result is None:
+        print("rakia-workspace: no se pudo contactar con Umbriel", file=sys.stderr)
+        return 1
+    if result.returncode != 0:
+        message = (result.stderr or result.stdout or "").strip()
+        if message:
+            print(message, file=sys.stderr)
+    return result.returncode
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

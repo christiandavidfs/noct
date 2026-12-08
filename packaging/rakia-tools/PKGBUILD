@@ -1,7 +1,7 @@
 # Maintainer: Noga Linux <https://github.com/christiandavidfs/noct>
 pkgname=rakia-tools
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Herramientas y plugins de Rakia para Noga Linux"
 arch=('any')
 url="https://github.com/christiandavidfs/noct"
@@ -13,6 +13,7 @@ optdepends=(
   'grim: capturas para el HUD'
   'grub: editor de kernel en GRUB'
   'ufw: estado del cortafuegos'
+  'wlr-randr: aplicar cambios de pantalla al instante'
 )
 source=()
 sha256sums=()
@@ -30,6 +31,7 @@ package() {
   install -Dm755 "$bin/rakia-compat" "$pkgdir/usr/local/bin/rakia-compat"
   install -Dm755 "$bin/rakia-lid" "$pkgdir/usr/local/bin/rakia-lid"
   install -Dm755 "$bin/rakia-switcher" "$pkgdir/usr/local/bin/rakia-switcher"
+  install -Dm755 "$bin/rakia-workspace" "$pkgdir/usr/local/bin/rakia-workspace"
 
   install -Dm644 "$src/iso/profile/airootfs/usr/share/rakia/switcher/shell.qml" \
     "$pkgdir/usr/share/rakia/switcher/shell.qml"

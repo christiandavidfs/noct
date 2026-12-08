@@ -848,6 +848,304 @@ def snapshot_cleanup(keep: int, dry_run: bool) -> dict:
     }
 
 
+DISPLAY_CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config")) / "umbriel" / "noct" / "display.toml"
+UMBRIEL_CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config")) / "umbriel" / "config.toml"
+DISPLAY_HEADER = (
+    "# Generado por Rakia (noga-system). No editar a mano.\n"
+    "# Monitor donde se abren las ventanas nuevas. Sin regla = seguir el cursor.\n"
+)
+
+
+def connected_outputs() -> list[dict]:
+    exe = shutil.which("umbriel")
+    if exe is None:
+        return []
+    result = run([exe, "outputs", "--json"], timeout=5)
+    if result is None or result.returncode != 0:
+        return []
+    try:
+        raw = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        return []
+    outputs: list[dict] = []
+    for item in raw if isinstance(raw, list) else []:
+        if not item.get("enabled"):
+            continue
+        size = item.get("logical_size") or {}
+        position = item.get("position") or {}
+        modes = []
+        for entry in item.get("modes", []) or []:
+            refresh_mhz = entry.get("refresh_mhz")
+            modes.append(
+                {
+                    "width": entry.get("width"),
+                    "height": entry.get("height"),
+                    "refresh_mhz": refresh_mhz,
+                    "refresh": round(refresh_mhz / 1000, 2) if isinstance(refresh_mhz, (int, float)) else None,
+                    "current": bool(entry.get("current")),
+                    "preferred": bool(entry.get("preferred")),
+                }
+            )
+        current_mode = next((mode for mode in modes if mode["current"]), None)
+        mode = current_mode
+        refresh = mode.get("refresh_mhz") if mode else None
+        outputs.append(
+            {
+                "name": item.get("name") or "",
+                "label": item.get("description") or item.get("config_name") or item.get("name") or "",
+                "description": item.get("description") or "",
+                "make": item.get("make") or "",
+                "model": item.get("model") or "",
+                "serial": item.get("serial") or "",
+                "width": size.get("width"),
+                "height": size.get("height"),
+                "refresh": round(refresh / 1000, 2) if isinstance(refresh, (int, float)) else None,
+                "modes": modes,
+                "current_mode": current_mode,
+                "transform": item.get("transform") or "normal",
+                "scale": item.get("scale") or 1.0,
+                "enabled": bool(item.get("enabled")),
+                "focused": bool(item.get("focused")),
+                "active_workspace": item.get("active_workspace"),
+                "position": {"x": position.get("x", 0), "y": position.get("y", 0)},
+            }
+        )
+    outputs.sort(key=lambda output: (output["position"]["x"], output["position"]["y"]))
+    return outputs
+
+
+def read_default_output() -> str | None:
+    try:
+        text = DISPLAY_CONFIG.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    matches = re.findall(r'^\s*default_output\s*=\s*"((?:[^"\\]|\\.)*)"\s*$', text, re.MULTILINE)
+    if not matches:
+        return None
+    try:
+        return json.loads(f'"{matches[-1]}"')
+    except json.JSONDecodeError:
+        return None
+
+
+def outputs_status() -> dict:
+    outputs = connected_outputs()
+    default = read_default_output()
+    return {
+        "outputs": outputs,
+        "default": default,
+        "connected": any(output["name"] == default for output in outputs) if default else None,
+        "config": str(DISPLAY_CONFIG),
+    }
+
+
+def write_display_config(default: str | None) -> None:
+    lines = [DISPLAY_HEADER.rstrip("\n")]
+    if default is not None:
+        lines.append("")
+        lines.append("[[window_rule]]")
+        lines.append(f"default_output = {json.dumps(default)}")
+    try:
+        DISPLAY_CONFIG.parent.mkdir(parents=True, exist_ok=True)
+        DISPLAY_CONFIG.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    except OSError as error:
+        raise SystemExit(f"noga-system: no se pudo escribir {DISPLAY_CONFIG}: {error}")
+
+
+def output_sections(lines: list[str], name: str) -> list[tuple[int, int]]:
+    sections: list[tuple[int, int]] = []
+    current: int | None = None
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("[") and not stripped.startswith("[["):
+            if current is not None:
+                sections.append((current, index))
+                current = None
+            match = re.match(r"^\[output\.(.+)\]$", stripped)
+            if match:
+                key = match.group(1)
+                if len(key) >= 2 and key.startswith('"') and key.endswith('"'):
+                    key = key[1:-1]
+                if key.lower() == name.lower():
+                    current = index
+    if current is not None:
+        sections.append((current, len(lines)))
+    return sections
+
+
+def patch_output_fields(name: str, fields: dict[str, str]) -> None:
+    try:
+        lines = UMBRIEL_CONFIG.read_text(encoding="utf-8").splitlines()
+    except OSError as error:
+        raise SystemExit(f"noga-system: no se pudo leer {UMBRIEL_CONFIG}: {error}")
+    sections = output_sections(lines, name)
+    if sections:
+        start, end = sections[-1]
+        for key, literal in fields.items():
+            for index in range(start + 1, end):
+                if re.match(rf"^\s*{re.escape(key)}\s*=", lines[index]):
+                    lines[index] = f"{key} = {literal}"
+                    break
+            else:
+                insert_at = end
+                while insert_at > start + 1 and not lines[insert_at - 1].strip():
+                    insert_at -= 1
+                lines.insert(insert_at, f"{key} = {literal}")
+                end += 1
+    else:
+        lines.append("")
+        lines.append(f"[output.{json.dumps(name)}]")
+        for key, literal in fields.items():
+            lines.append(f"{key} = {literal}")
+    try:
+        UMBRIEL_CONFIG.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    except OSError as error:
+        raise SystemExit(f"noga-system: no se pudo escribir {UMBRIEL_CONFIG}: {error}")
+
+
+def patch_output_positions(layout: list[tuple[str, int, int]]) -> None:
+    for name, x, y in layout:
+        patch_output_fields(name, {"position": f"[{x}, {y}]"})
+
+
+def apply_output(name: str, fields: dict[str, str], randr_args: list[str]) -> dict:
+    randr = shutil.which("wlr-randr")
+    if randr is not None:
+        run([randr, "--output", name] + randr_args, timeout=5)
+        time.sleep(0.2)
+    patch_output_fields(name, fields)
+    return outputs_status()
+
+
+def find_output(name: str) -> dict | None:
+    return next((output for output in connected_outputs() if output["name"] == name), None)
+
+
+def hz_text(refresh_mhz: float) -> str:
+    hz = refresh_mhz / 1000
+    rounded = round(hz)
+    if abs(hz - rounded) < 0.02:
+        return str(rounded)
+    return f"{hz:.2f}".rstrip("0").rstrip(".")
+
+
+def output_position(name: str, x: int, y: int) -> dict:
+    if abs(x) > 100000 or abs(y) > 100000:
+        raise SystemExit("noga-system: posición fuera de rango")
+    return apply_output(name, {"position": f"[{x}, {y}]"}, ["--pos", f"{x},{y}"])
+
+
+def output_place(name: str, side: str) -> dict:
+    if side not in ("left", "right", "up", "down"):
+        raise SystemExit(f"noga-system: lado inválido: {side}")
+    outputs = connected_outputs()
+    target = next((output for output in outputs if output["name"] == name), None)
+    if target is None:
+        raise SystemExit(f"noga-system: monitor desconocido: {name}")
+    neighbours = [output for output in outputs if output["name"] != name]
+    width = int(target.get("width") or 1920)
+    height = int(target.get("height") or 1080)
+    if not neighbours:
+        x, y = 0, 0
+    else:
+        min_x = min(output["position"]["x"] for output in neighbours)
+        min_y = min(output["position"]["y"] for output in neighbours)
+        max_right = max(output["position"]["x"] + int(output.get("width") or 1920) for output in neighbours)
+        max_bottom = max(output["position"]["y"] + int(output.get("height") or 1080) for output in neighbours)
+        if side == "left":
+            x, y = min_x - width, min_y
+        elif side == "right":
+            x, y = max_right, min_y
+        elif side == "up":
+            x, y = min_x, min_y - height
+        else:
+            x, y = min_x, max_bottom
+    return output_position(name, x, y)
+
+
+def output_mode(name: str, mode_text: str) -> dict:
+    target = find_output(name)
+    if target is None:
+        raise SystemExit(f"noga-system: monitor desconocido: {name}")
+    match = re.match(r"^(\d+)x(\d+)(?:@([0-9.]+))?$", mode_text.strip())
+    if match is None:
+        raise SystemExit(f"noga-system: modo inválido: {mode_text}")
+    width, height = int(match.group(1)), int(match.group(2))
+    wanted_hz = float(match.group(3)) if match.group(3) else None
+    candidates = [
+        entry for entry in target.get("modes", []) if entry.get("width") == width and entry.get("height") == height
+    ]
+    if wanted_hz is not None:
+        candidates = [
+            entry
+            for entry in candidates
+            if isinstance(entry.get("refresh_mhz"), (int, float))
+            and abs(entry["refresh_mhz"] / 1000 - wanted_hz) < 0.05
+        ]
+    if not candidates:
+        raise SystemExit(f"noga-system: {name} no tiene el modo {mode_text}")
+    chosen = candidates[0]
+    refresh_mhz = float(chosen.get("refresh_mhz") or 0)
+    literal = f"{width}x{height}@{hz_text(refresh_mhz)}"
+    return apply_output(
+        name,
+        {"mode": json.dumps(literal)},
+        ["--mode", f"{width}x{height}@{hz_text(refresh_mhz)}Hz"],
+    )
+
+
+TRANSFORMS = ("normal", "90", "180", "270", "flipped", "flipped-90", "flipped-180", "flipped-270")
+
+
+def output_transform(name: str, transform: str) -> dict:
+    if transform not in TRANSFORMS:
+        raise SystemExit(f"noga-system: rotación inválida: {transform}")
+    return apply_output(name, {"transform": json.dumps(transform)}, ["--transform", transform])
+
+
+def set_default_output(name: str | None) -> dict:
+    if name is not None:
+        outputs = connected_outputs()
+        if outputs and not any(output["name"] == name for output in outputs):
+            raise SystemExit(f"noga-system: monitor desconocido: {name}")
+    write_display_config(name)
+    return outputs_status()
+
+
+def arrange_outputs(names: list[str]) -> dict:
+    outputs = connected_outputs()
+    by_name = {output["name"]: output for output in outputs}
+    if len(set(names)) != len(names):
+        raise SystemExit("noga-system: el orden de monitores tiene nombres repetidos")
+    missing = [name for name in names if name not in by_name]
+    if missing:
+        raise SystemExit("noga-system: monitor desconocido: " + ", ".join(missing))
+    unknown = [output["name"] for output in outputs if output["name"] not in names]
+    if unknown:
+        raise SystemExit("noga-system: faltan monitores en el orden: " + ", ".join(unknown))
+
+    layout: list[tuple[str, int, int]] = []
+    x = 0
+    for name in names:
+        layout.append((name, x, 0))
+        x += int(by_name[name].get("width") or 1920)
+
+    randr = shutil.which("wlr-randr")
+    if randr is not None:
+        for name, px, py in layout:
+            run([randr, "--output", name, "--pos", f"{px},{py}"], timeout=5)
+
+    patch_output_positions(layout)
+    result = outputs_status()
+    positions = {name: (px, py) for name, px, py in layout}
+    for output in result["outputs"]:
+        if output["name"] in positions:
+            px, py = positions[output["name"]]
+            output["position"] = {"x": px, "y": py}
+    result["outputs"].sort(key=lambda output: (output["position"]["x"], output["position"]["y"]))
+    return result
+
+
 def status() -> dict:
     booted = boot_time()
     reasons = reboot_reasons(booted)
@@ -929,6 +1227,27 @@ def main() -> None:
     parser.add_argument("--json", action="store_true", help="salida JSON")
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("status", help="estado general (sin red)")
+    sub.add_parser("outputs", help="lista monitores y el monitor por defecto")
+    default_output = sub.add_parser("default-output", help="elige el monitor donde se abren las ventanas nuevas")
+    default_output.add_argument("name", nargs="?", help="conector del monitor, por ejemplo HDMI-A-2")
+    default_output.add_argument("--clear", action="store_true", help="volver a seguir el monitor del cursor")
+    arrange = sub.add_parser("arrange-outputs", help="ordena los monitores de izquierda a derecha")
+    arrange.add_argument("names", nargs="+", help="conectores en el orden deseado")
+    place = sub.add_parser("output-place", help="coloca un monitor a un lado de los demás")
+    place.add_argument("name", help="conector del monitor")
+    place.add_argument("side", choices=("left", "right", "up", "down"), help="lado donde colocarlo")
+    position = sub.add_parser("output-position", help="coloca un monitor en una posición exacta")
+    position.add_argument("name", help="conector del monitor")
+    position.add_argument("x", type=int, help="coordenada x lógica")
+    position.add_argument("y", type=int, help="coordenada y lógica")
+    mode = sub.add_parser("output-mode", help="cambia resolución y refresco de un monitor")
+    mode.add_argument("name", help="conector del monitor")
+    mode.add_argument("mode", help="modo, por ejemplo 1920x1080@60")
+    transform = sub.add_parser("output-transform", help="rota un monitor")
+    transform.add_argument("name", help="conector del monitor")
+    transform.add_argument(
+        "transform", choices=("normal", "90", "180", "270", "flipped", "flipped-90", "flipped-180", "flipped-270")
+    )
     updates = sub.add_parser("updates", help="comprueba actualizaciones")
     updates.add_argument("--force", action="store_true", help="ignora la caché")
     snapshots = sub.add_parser("snapshots", help="lista snapshots (necesita root)")
@@ -950,6 +1269,25 @@ def main() -> None:
         data = status()
     elif command == "updates":
         data = check_updates(args.force)
+    elif command == "outputs":
+        data = outputs_status()
+    elif command == "default-output":
+        if args.clear:
+            data = set_default_output(None)
+        elif args.name:
+            data = set_default_output(args.name)
+        else:
+            parser.error("default-output necesita un monitor o --clear")
+    elif command == "arrange-outputs":
+        data = arrange_outputs(args.names)
+    elif command == "output-place":
+        data = output_place(args.name, args.side)
+    elif command == "output-position":
+        data = output_position(args.name, args.x, args.y)
+    elif command == "output-mode":
+        data = output_mode(args.name, args.mode)
+    elif command == "output-transform":
+        data = output_transform(args.name, args.transform)
     elif command == "snapshots":
         data = snapshots_status(args.cache)
     elif command == "snapshot-create":
@@ -958,13 +1296,29 @@ def main() -> None:
         data = snapshot_delete(args.numbers)
     elif command == "snapshot-cleanup":
         data = snapshot_cleanup(args.keep, args.dry_run)
-    else:
+    elif command == "snapshot-restore":
         data = snapshot_restore(args.number, args.scope)
+    else:
+        parser.error(f"comando desconocido: {command}")
 
     if args.json:
         print(json.dumps(data, indent=2, ensure_ascii=False))
     elif command == "status":
         human(data)
+    elif command in ("outputs", "default-output", "arrange-outputs", "output-place", "output-position", "output-mode", "output-transform"):
+        default = data.get("default")
+        print(f"Monitor por defecto: {default or 'seguir el cursor'}")
+        for output in data.get("outputs", []):
+            mark = "*" if output["name"] == default else " "
+            flags = []
+            if output.get("focused"):
+                flags.append("foco")
+            if output.get("width") and output.get("height"):
+                flags.append(f"{output['width']}x{output['height']}")
+            if output.get("refresh"):
+                flags.append(f"{output['refresh']} Hz")
+            suffix = f"  ({', '.join(flags)})" if flags else ""
+            print(f" {mark} {output['name']:<10} {output.get('model') or output.get('label')}{suffix}")
     elif command == "updates":
         if data.get("error"):
             print(f"Error: {data['error']}")

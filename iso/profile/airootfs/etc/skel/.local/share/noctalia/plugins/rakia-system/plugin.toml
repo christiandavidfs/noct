@@ -16,6 +16,18 @@ height = 860
 placement = "floating"
 position = "center"
 
+[[panel]]
+id = "display"
+entry = "display.luau"
+width = 500
+height = 720
+placement = "floating"
+position = "center"
+
 [[shortcut]]
 id = "system"
 entry = "shortcut.luau"
+
+[[shortcut]]
+id = "display-shortcut"
+entry = "shortcut-display.luau"

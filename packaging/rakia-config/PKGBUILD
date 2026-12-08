@@ -1,7 +1,7 @@
 # Maintainer: Noga Linux <https://github.com/christiandavidfs/noct>
 pkgname=rakia-config
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Configuración por defecto de Rakia: Umbriel, Noctalia, GTK y fuentes"
 arch=('any')
 url="https://github.com/christiandavidfs/noct"

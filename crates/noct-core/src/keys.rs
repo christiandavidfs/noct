@@ -801,6 +801,26 @@ fn percent_delta(value: &str) -> Option<String> {
     Some(format!("{}", sign * parsed / 100.0))
 }
 
+fn workspace_selector_action(action: &str, selector: &str) -> Option<String> {
+    if selector.is_empty() {
+        return None;
+    }
+    // Umbriel r1813 (CachyOS stable) reads a bare number as a position, while
+    // r1890+ reads it as a name and positions need `--index`. The Rakia helper
+    // detects which syntax the running compositor accepts, so migrated binds
+    // work on both.
+    if selector.chars().all(|character| character.is_ascii_digit()) {
+        let command = match action {
+            "workspace-switch" => "switch",
+            "column-move-to-workspace" => "move-column",
+            _ => return Some(format!("{action} {selector}")),
+        };
+        Some(format!("spawn rakia-workspace {command} {selector}"))
+    } else {
+        Some(format!("{action} {selector}"))
+    }
+}
+
 fn translate_niri_action(action: &str, args: &[String]) -> Option<String> {
     let action = action.trim();
     if action == "spawn" || action == "spawn-sh" {
@@ -888,18 +908,8 @@ fn translate_niri_action(action: &str, args: &[String]) -> Option<String> {
         "focus-workspace-previous" => "workspace-focus-last".to_string(),
         "move-column-to-workspace-down" => "column-move-to-workspace-next".to_string(),
         "move-column-to-workspace-up" => "column-move-to-workspace-previous".to_string(),
-        "focus-workspace" => {
-            if first.is_empty() {
-                return None;
-            }
-            format!("workspace-switch {first}")
-        }
-        "move-column-to-workspace" => {
-            if first.is_empty() {
-                return None;
-            }
-            format!("column-move-to-workspace {first}")
-        }
+        "focus-workspace" => workspace_selector_action("workspace-switch", first)?,
+        "move-column-to-workspace" => workspace_selector_action("column-move-to-workspace", first)?,
         "toggle-overview" => "overview-toggle".to_string(),
         "show-hotkey-overlay" => "cheatsheet-open".to_string(),
         "toggle-keyboard-shortcuts-inhibit" => "shortcuts-inhibit-toggle".to_string(),
@@ -1092,7 +1102,15 @@ mod translate_tests {
         );
         assert_eq!(
             translate_niri_action("focus-workspace", &["3".into()]).as_deref(),
-            Some("workspace-switch 3")
+            Some("spawn rakia-workspace switch 3")
+        );
+        assert_eq!(
+            translate_niri_action("focus-workspace", &["web".into()]).as_deref(),
+            Some("workspace-switch web")
+        );
+        assert_eq!(
+            translate_niri_action("move-column-to-workspace", &["2".into()]).as_deref(),
+            Some("spawn rakia-workspace move-column 2")
         );
         assert_eq!(
             translate_niri_action("set-column-width", &["-10%".into()]).as_deref(),
